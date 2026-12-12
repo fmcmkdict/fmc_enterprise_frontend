@@ -138,7 +138,7 @@ import { useDepartments } from "@/hooks/useDepartments";
 const { data: departments, isLoading, error } = useDepartments();
 ```
 
-## Benefits
+## Benefits updated
 
 1. **Automatic Caching**: Data is cached and reused across components
 2. **Background Updates**: Data stays fresh with automatic refetching
