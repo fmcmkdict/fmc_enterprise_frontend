@@ -1,0 +1,103 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { AxiosAdapter } from "axios";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import api from "@/api/api";
+import { routes } from "@/app/router";
+import { createDemoAdapter } from "@/demo/adapter";
+import { queryClient } from "@/lib/queryClient";
+
+let requests: string[] = [];
+
+beforeEach(() => {
+  sessionStorage.clear();
+  requests = [];
+  const demo = createDemoAdapter(sessionStorage) as AxiosAdapter;
+  api.defaults.adapter = (config) => {
+    requests.push(config.url ?? "");
+    return demo(config);
+  };
+});
+afterEach(() => {
+  cleanup();
+  queryClient.clear();
+});
+
+function open(path: string, as?: string) {
+  if (as) sessionStorage.setItem("demo-user", as);
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const heading = (name: string) => screen.findByRole("heading", { name }, { timeout: 10_000 });
+
+async function signIn(username: string) {
+  await userEvent.type(await screen.findByLabelText("Username"), username);
+  await userEvent.type(screen.getByLabelText("Password"), "demo-password");
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+}
+
+describe("routing and access", () => {
+  it("sends a signed-out visitor to login, then back to the page they wanted", async () => {
+    const router = open("/payslips/p-1");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/auth/login"));
+    await signIn("staff");
+    await heading("Payslip");
+    expect(router.state.location.pathname).toBe("/payslips/p-1");
+  });
+
+  it("lands on the Staff Dashboard after login, even for an administrator", async () => {
+    const router = open("/auth/login");
+    await signIn("admin");
+    await heading("Staff Dashboard");
+    expect(router.state.location.pathname).toBe("/dashboard/staff");
+  });
+
+  it("shows all management navigation while showing only assigned workspaces", async () => {
+    open("/", "staff");
+    await heading("Staff Dashboard");
+    expect(screen.queryByRole("link", { name: "Finance Dashboard" })).toBeNull();
+    expect(screen.getByText("Management")).toBeTruthy();
+  });
+
+  it("opens a permission-restricted page and lets the API answer the request", async () => {
+    open("/payslips/batches", "staff");
+    await heading("Payroll Batches");
+    await waitFor(() => expect(requests.some((url) => url.includes("/payslips/batches"))).toBe(true));
+  });
+
+  it("allows dashboard routes independently of client permission checks", async () => {
+    open("/dashboard/admin", "hod");
+    await heading("Setup");
+  });
+
+  it("does not show one user's data to the next", async () => {
+    open("/dashboard/staff", "preparer");
+    await heading("Staff Dashboard");
+    await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /log out/i }));
+    await screen.findByLabelText("Username");
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+  });
+});
+
+describe("payroll workflow", () => {
+  it("lets a second officer approve a submitted batch", async () => {
+    open("/payslips/batches/b-2", "approver");
+    await userEvent.click(await screen.findByRole("button", { name: "Approve" }, { timeout: 10_000 }));
+    await screen.findByRole("button", { name: "Publish" });
+  });
+
+  it("shows action controls and delegates authorization to the API", async () => {
+    open("/payslips/batches/b-2", "preparer");
+    await screen.findByText("Approval history", undefined, { timeout: 10_000 });
+    expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
+  });
+});
