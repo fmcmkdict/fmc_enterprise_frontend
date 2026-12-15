@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { AxiosAdapter } from "axios";
+import { AxiosError, type AxiosAdapter } from "axios";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import api from "@/api/api";
@@ -51,6 +51,19 @@ describe("routing and access", () => {
     await signIn("staff");
     await heading("Payslip");
     expect(router.state.location.pathname).toBe("/payslips/p-1");
+  });
+
+  it("redirects to login when the backend cannot be reached", async () => {
+    api.defaults.adapter = async (config) => {
+      requests.push(config.url ?? "");
+      throw new AxiosError("Network Error", "ERR_NETWORK", config);
+    };
+
+    const router = open("/dashboard/staff");
+
+    await heading("Sign in to your account");
+    expect(router.state.location.pathname).toBe("/auth/login");
+    expect(requests.filter((url) => url.includes("/users/me"))).toHaveLength(1);
   });
 
   it("lands on the Staff Dashboard after login, even for an administrator", async () => {

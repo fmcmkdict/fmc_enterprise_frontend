@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { isNetworkError } from "@/lib/errors";
 import { fetchMe, logout as logoutRequest } from "./api";
 
 export const authKeys = { me: ["auth", "me"] as const };
@@ -8,6 +9,7 @@ export function useMe() {
   return useQuery({
     queryKey: authKeys.me,
     queryFn: fetchMe,
+    retry: (failureCount, error) => !isNetworkError(error) && failureCount < 1,
     staleTime: 60_000,
     // Role and permission changes show up when the user returns to the tab.
     refetchOnWindowFocus: true,
