@@ -4,6 +4,10 @@ export function errorStatus(error: unknown) {
   return isAxiosError(error) ? error.response?.status : undefined;
 }
 
+export function isNetworkError(error: unknown) {
+  return isAxiosError(error) && !error.response;
+}
+
 /** FastAPI sends `detail` as a string or as a list of validation errors. */
 export function errorMessage(error: unknown, fallback = "Something went wrong.") {
   if (!isAxiosError(error)) return error instanceof Error ? error.message : fallback;
