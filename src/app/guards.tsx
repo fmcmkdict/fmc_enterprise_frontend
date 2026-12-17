@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { setSessionExpiredHandler } from "@/api/api";
 import { ErrorState } from "@/components/shared/States";
 import { Button } from "@/components/ui/button";
-import { errorStatus } from "@/lib/errors";
+import { errorStatus, isNetworkError } from "@/lib/errors";
 import { useMe } from "@/modules/auth/useAuth";
 
 const Spinner = () => (
@@ -37,7 +37,9 @@ export function ProtectedRoute() {
   const location = useLocation();
   const from = location.pathname + location.search;
 
-  if (errorStatus(error) === 401) return <Navigate to="/auth/login" replace state={{ from }} />;
+  if (errorStatus(error) === 401 || isNetworkError(error)) {
+    return <Navigate to="/auth/login" replace state={{ from }} />;
+  }
   if (!user) {
     if (!error) return <Spinner />;
     return (
