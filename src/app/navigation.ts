@@ -10,6 +10,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import type { Principal } from "@/access/types";
 
 export interface NavItem {
   label: string;
@@ -69,3 +70,9 @@ export const managementNav: NavItem[] = [
     ],
   },
 ];
+
+export function hasManagementAccess(user: Principal | null): boolean {
+  if (!user) return false;
+  if (user.is_superuser) return true;
+  return user.role_names.some((role) => role !== "staff");
+}

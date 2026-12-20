@@ -73,10 +73,16 @@ describe("routing and access", () => {
     expect(router.state.location.pathname).toBe("/dashboard/staff");
   });
 
-  it("shows all management navigation while showing only assigned workspaces", async () => {
+  it("hides management navigation from staff-only users", async () => {
     open("/", "staff");
     await heading("Staff Dashboard");
     expect(screen.queryByRole("link", { name: "Finance Dashboard" })).toBeNull();
+    expect(screen.queryByText("Management")).toBeNull();
+  });
+
+  it("shows management navigation to users with another role", async () => {
+    open("/dashboard/department", "hod");
+    await heading("Department Dashboard");
     expect(screen.getByText("Management")).toBeTruthy();
   });
 
