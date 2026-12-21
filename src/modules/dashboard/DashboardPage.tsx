@@ -1,30 +1,25 @@
 import { PageHeader } from "@/components/shared/PageHeader";
-import { EmptyState } from "@/components/shared/States";
-import type { WorkspaceId } from "@/app/workspaces";
-import { fullName } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { workspaces, type WorkspaceId } from "@/app/workspaces";
 import { useUser } from "@/modules/auth/useAuth";
-import { dashboards } from "./definitions";
+import { LatestPayslipCard } from "./LatestPayslipCard";
+import { PayslipStatCards } from "./PayslipStatCards";
 
-const SPAN = { sm: "lg:col-span-2", md: "lg:col-span-3", lg: "lg:col-span-6" };
+function greetingForHour(hour: number) {
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 export default function DashboardPage({ workspace }: { workspace: WorkspaceId }) {
   const { user } = useUser();
-  const { title, widgets } = dashboards[workspace];
+  const greeting = greetingForHour(new Date().getHours());
+  const title = user?.first_name ? `${greeting}, ${user.first_name}` : greeting;
+
   return (
     <>
-      <PageHeader title={title} description={workspace === "staff" && user ? `Welcome, ${fullName(user)}.` : undefined} />
-      {widgets.length === 0 ? (
-        <EmptyState title="No dashboard widgets" />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-6">
-          {widgets.map((w) => (
-            <div key={w.id} className={cn("min-w-0", SPAN[w.size])}>
-              <w.component />
-            </div>
-          ))}
-        </div>
-      )}
+      <PageHeader title={title} description={workspaces[workspace].label} />
+      <PayslipStatCards />
+      <LatestPayslipCard />
     </>
   );
 }
