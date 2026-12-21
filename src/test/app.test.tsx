@@ -1,23 +1,23 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { AxiosError, type AxiosAdapter } from "axios";
+import { AxiosError } from "axios";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import api from "@/api/api";
 import { routes } from "@/app/router";
-import { createDemoAdapter } from "@/demo/adapter";
 import { queryClient } from "@/lib/queryClient";
+import { createMockApiAdapter } from "./mockApi";
 
 let requests: string[] = [];
 
 beforeEach(() => {
   sessionStorage.clear();
   requests = [];
-  const demo = createDemoAdapter(sessionStorage) as AxiosAdapter;
+  const mockApi = createMockApiAdapter(sessionStorage);
   api.defaults.adapter = (config) => {
     requests.push(config.url ?? "");
-    return demo(config);
+    return mockApi(config);
   };
 });
 afterEach(() => {
@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 function open(path: string, as?: string) {
-  if (as) sessionStorage.setItem("demo-user", as);
+  if (as) sessionStorage.setItem("test-user", as);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={queryClient}>
@@ -40,7 +40,7 @@ const heading = (name: string) => screen.findByRole("heading", { name }, { timeo
 
 async function signIn(username: string) {
   await userEvent.type(await screen.findByLabelText("Username"), username);
-  await userEvent.type(screen.getByLabelText("Password"), "demo-password");
+  await userEvent.type(screen.getByLabelText("Password"), "test-password");
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
@@ -73,10 +73,16 @@ describe("routing and access", () => {
     expect(router.state.location.pathname).toBe("/dashboard/staff");
   });
 
-  it("shows all management navigation while showing only assigned workspaces", async () => {
+  it("hides management navigation from staff-only users", async () => {
     open("/", "staff");
     await heading("Staff Dashboard");
     expect(screen.queryByRole("link", { name: "Finance Dashboard" })).toBeNull();
+    expect(screen.queryByText("Management")).toBeNull();
+  });
+
+  it("shows management navigation to users with another role", async () => {
+    open("/dashboard/department", "hod");
+    await heading("Department Dashboard");
     expect(screen.getByText("Management")).toBeTruthy();
   });
 

@@ -1,15 +1,16 @@
 import {
-  CalendarCheck,
+  // CalendarCheck,
   CalendarDays,
-  CalendarPlus,
+  // CalendarPlus,
   FileText,
-  Gauge,
+  // Gauge,
   ReceiptText,
   ShieldCheck,
   UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
+import type { Principal } from "@/access/types";
 
 export interface NavItem {
   label: string;
@@ -20,9 +21,9 @@ export interface NavItem {
 
 /** Self-service: available to every signed-in user. */
 export const selfServiceNav: NavItem[] = [
-  { label: "My Leave", to: "/leave", icon: CalendarCheck },
-  { label: "Apply for Leave", to: "/leave/apply", icon: CalendarPlus },
-  { label: "Leave Balance", to: "/leave/balance", icon: Gauge },
+  // { label: "My Leave", to: "/leave", icon: CalendarCheck },
+  // { label: "Apply for Leave", to: "/leave/apply", icon: CalendarPlus },
+  // { label: "Leave Balance", to: "/leave/balance", icon: Gauge },
   { label: "My Payslips", to: "/payslips", icon: ReceiptText },
   { label: "My Profile", to: "/profile", icon: UserRound },
 ];
@@ -69,3 +70,9 @@ export const managementNav: NavItem[] = [
     ],
   },
 ];
+
+export function hasManagementAccess(user: Principal | null): boolean {
+  if (!user) return false;
+  if (user.is_superuser) return true;
+  return user.role_names.some((role) => role !== "staff");
+}

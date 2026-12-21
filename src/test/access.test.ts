@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { can } from "@/access/can";
 import { rules } from "@/access/rules";
-import { managementNav } from "@/app/navigation";
+import { hasManagementAccess, managementNav } from "@/app/navigation";
 import { availableWorkspaces } from "@/app/workspaces";
-import { createDemoData } from "@/demo/data";
+import { createTestFixtures } from "./mockApi";
 import { safeReturnPath } from "@/modules/auth/returnPath";
 import { isOwnUploadBlocked } from "@/modules/payslips/workflow";
 
-const { users } = createDemoData();
+const { users } = createTestFixtures();
 const user = (permissions: string[], roles = ["staff"]) => ({ is_superuser: false, role_names: roles, permission_names: permissions });
 const ids = (u: Parameters<typeof availableWorkspaces>[0]) => availableWorkspaces(u).map((w) => w.id);
 const grant = (slug: string, name: string, display_order: number, icon_key = "person") => ({
@@ -61,13 +61,18 @@ describe("workspaces and navigation", () => {
       ["admin", "Setup"],
     ]);
   });
-  it("shows every management group and child regardless of the user", () => {
+  it("shows every management group and child in the navigation definition", () => {
     expect(managementNav.map(({ label, children }) => [label, children?.length])).toEqual([
       ["Leave Management", 6],
       ["Payroll", 2],
       ["Staff Management", 4],
       ["Access Control", 3],
     ]);
+  });
+  it("shows management only to users who are not staff-only", () => {
+    expect(hasManagementAccess(user([], ["staff"]) as Parameters<typeof hasManagementAccess>[0])).toBe(false);
+    expect(hasManagementAccess(user([], ["staff", "hod"]) as Parameters<typeof hasManagementAccess>[0])).toBe(true);
+    expect(hasManagementAccess({ ...user([]), is_superuser: true })).toBe(true);
   });
 });
 

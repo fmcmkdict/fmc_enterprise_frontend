@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/sidebar";
 import { fullName } from "@/lib/format";
 import { useLogout, useUser } from "@/modules/auth/useAuth";
-import { managementNav, selfServiceNav, type NavItem } from "../navigation";
+import { hasManagementAccess, managementNav, selfServiceNav, type NavItem } from "../navigation";
 import { availableWorkspaces, workspaces } from "../workspaces";
 
 const isUnder = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`);
@@ -105,7 +105,7 @@ export function AppSidebar() {
   const { user } = useUser();
   const logout = useLogout();
   const others = availableWorkspaces(user).filter((w) => w.id !== "staff");
-  const management = managementNav;
+  const management = hasManagementAccess(user) ? managementNav : [];
   const name = user ? fullName(user) : "";
   const { staff } = workspaces;
 
