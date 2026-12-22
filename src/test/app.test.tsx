@@ -97,6 +97,36 @@ describe("routing and access", () => {
     await heading("Setup");
   });
 
+  it.each([
+    ["/dashboard/staff", "Staff Dashboard", "My leave and payslip activity"],
+    ["/dashboard/department", "Department Dashboard", "Department leave queue"],
+    ["/dashboard/hr", "HR Dashboard", "Staff and onboarding"],
+    ["/dashboard/finance", "Finance Dashboard", "Payroll batch activity"],
+    ["/dashboard/admin", "Setup", "Organization setup"],
+  ])("shows %s with workspace-specific dashboard content", async (path, title, section) => {
+    open(path, "admin");
+    await heading(title);
+    expect(await screen.findByText(section)).toBeTruthy();
+  });
+
+  it("shows live setup totals in a four-column card grid", async () => {
+    open("/dashboard/admin", "admin");
+
+    for (const label of ["Total Roles", "Total Permissions", "Total departments", "Total units"]) {
+      await screen.findByText(label);
+    }
+    await waitFor(() => expect(screen.getAllByText("0")).toHaveLength(4));
+
+    const stats = screen.getByRole("group", { name: "Setup totals" });
+    expect(stats.className).toContain("xl:grid-cols-4");
+    expect(requests).toEqual(expect.arrayContaining([
+      expect.stringContaining("/rbac/roles"),
+      expect.stringContaining("/rbac/permissions"),
+      expect.stringContaining("/department"),
+      expect.stringContaining("/units"),
+    ]));
+  });
+
   it("does not show one user's data to the next", async () => {
     open("/dashboard/staff", "preparer");
     await heading("Staff Dashboard");
