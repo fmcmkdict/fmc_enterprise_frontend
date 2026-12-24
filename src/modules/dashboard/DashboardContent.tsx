@@ -1,11 +1,15 @@
+import type { ReactNode } from "react";
 import {
   Banknote,
   Building,
   Building2,
   CalendarDays,
+  CircleCheck,
   ClipboardCheck,
+  Clock3,
   FileText,
   KeyRound,
+  ListChecks,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -22,6 +26,7 @@ import { errorMessage } from "@/lib/errors";
 import { usePermissions, useRoles } from "@/modules/administration/hooks";
 import { useDepartments, useUnits } from "@/modules/staff/hooks";
 import { Button } from "@/components/ui/button";
+import { UserAccessSearch } from "./UserAccessSearch";
 
 type DashboardItem = {
   title: string;
@@ -33,15 +38,19 @@ type DashboardItem = {
 type DashboardStat = {
   label: string;
   value: string;
-  detail: string;
+  detail?: string;
   icon: LucideIcon;
+  iconColor?: string;
 };
 
 type DashboardDefinition = {
   summary: string;
   stats?: DashboardStat[];
-  listTitle: string;
-  items: DashboardItem[];
+  /** Shows the IPPIS lookup with its role controls below the stats. */
+  userSearch?: boolean;
+  /** Omit both to show no activity list, as the admin workspace does. */
+  listTitle?: string;
+  items?: DashboardItem[];
 };
 
 const dashboards: Record<WorkspaceId, DashboardDefinition> = {
@@ -99,36 +108,32 @@ const dashboards: Record<WorkspaceId, DashboardDefinition> = {
   },
   admin: {
     summary: "A live overview of access control and hospital organization.",
-    listTitle: "Organization setup",
-    items: [
-      { title: "Access control", detail: "Review roles and their assigned permissions", status: "Configured", tone: "positive" },
-      { title: "Organization structure", detail: "Departments and units are set up", status: "Configured", tone: "positive" },
-    ],
+    userSearch: true,
   },
 };
 
 const statusStyles = {
-  positive: "bg-emerald-500/10 text-emerald-700",
-  warning: "bg-amber-500/10 text-amber-700",
+  positive: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
+  warning: "bg-amber-500/10 text-amber-800 dark:text-amber-300",
   neutral: "bg-muted text-muted-foreground",
 };
 
-function StatCard({ stat }: { stat: DashboardStat }) {
-  const Icon = stat.icon;
+function StatCard({
+  icon: Icon, label, value, detail, iconColor = "bg-primary/10 text-primary", children,
+}: DashboardStat & { children?: ReactNode }) {
   return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="flex flex-row items-start justify-between gap-4 pb-0">
-        <div className="space-y-2">
-          <CardDescription>{stat.label}</CardDescription>
-          <CardTitle className="text-2xl">{stat.value}</CardTitle>
+    <Card className="@container/stat gap-1 px-3 py-2.5 sm:px-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <CardDescription className="text-xs font-medium">{label}</CardDescription>
+          <CardTitle className="text-xl tracking-tight tabular-nums">{value}</CardTitle>
         </div>
-        <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
-          <Icon className="size-5" aria-hidden="true" />
+        <span className={`hidden size-8 shrink-0 items-center justify-center rounded-lg @min-[10rem]/stat:flex ${iconColor}`}>
+          <Icon className="size-4" aria-hidden="true" />
         </span>
-      </CardHeader>
-      <CardContent>
-        <p className="text-muted-foreground text-xs">{stat.detail}</p>
-      </CardContent>
+      </div>
+      {detail && <p className="text-muted-foreground text-xs">{detail}</p>}
+      {children}
     </Card>
   );
 }
@@ -140,24 +145,16 @@ type SetupStat = {
   error: unknown;
   onRetry: () => void;
   icon: LucideIcon;
-  surface: string;
   iconColor: string;
 };
 
 function SetupStatCard({ stat }: { stat: SetupStat }) {
-  const Icon = stat.icon;
+  const value = stat.isPending && stat.count === undefined ? "…" : String(stat.count ?? "—");
   return (
-    <Card className={`gap-2 py-3 ${stat.surface}`}>
-      <CardHeader className="flex flex-col items-start gap-2 px-4 pb-0">
-        <Icon className={`size-4 ${stat.iconColor}`} aria-hidden="true" />
-        <CardTitle className="text-2xl">
-          {stat.isPending && stat.count === undefined ? "…" : stat.count ?? "—"}
-        </CardTitle>
-        <CardDescription className="text-xs">{stat.label}</CardDescription>
-      </CardHeader>
+    <StatCard label={stat.label} value={value} icon={stat.icon} iconColor={stat.iconColor}>
       {stat.error !== null && stat.error !== undefined && (
-        <CardContent className="flex items-start justify-between gap-2 px-4">
-          <p role="alert" className="text-destructive min-w-0 text-xs">
+        <CardContent className="flex flex-wrap items-center justify-between gap-2 border-t px-0 pt-2">
+          <p role="alert" className="text-destructive min-w-0 text-xs wrap-anywhere">
             {errorMessage(stat.error)}
           </p>
           <Button variant="outline" size="sm" className="h-7 shrink-0 px-2" onClick={stat.onRetry}>
@@ -165,7 +162,7 @@ function SetupStatCard({ stat }: { stat: SetupStat }) {
           </Button>
         </CardContent>
       )}
-    </Card>
+    </StatCard>
   );
 }
 
@@ -182,8 +179,7 @@ function SetupStats() {
       error: roles.error,
       onRetry: () => void roles.refetch(),
       icon: ShieldCheck,
-      surface: "bg-blue-50 dark:bg-blue-950/30",
-      iconColor: "text-blue-700 dark:text-blue-300",
+      iconColor: "bg-primary/10 text-primary",
     },
     {
       label: "Total Permissions",
@@ -192,8 +188,7 @@ function SetupStats() {
       error: permissions.error,
       onRetry: () => void permissions.refetch(),
       icon: KeyRound,
-      surface: "bg-emerald-50 dark:bg-emerald-950/30",
-      iconColor: "text-emerald-700 dark:text-emerald-300",
+      iconColor: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
     },
     {
       label: "Total departments",
@@ -202,8 +197,7 @@ function SetupStats() {
       error: departments.error,
       onRetry: () => void departments.refetch(),
       icon: Building2,
-      surface: "bg-amber-50 dark:bg-amber-950/30",
-      iconColor: "text-amber-700 dark:text-amber-300",
+      iconColor: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
     },
     {
       label: "Total units",
@@ -212,13 +206,12 @@ function SetupStats() {
       error: units.error,
       onRetry: () => void units.refetch(),
       icon: Building,
-      surface: "bg-violet-50 dark:bg-violet-950/30",
-      iconColor: "text-violet-700 dark:text-violet-300",
+      iconColor: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
     },
   ];
 
   return (
-    <div role="group" aria-label="Setup totals" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div role="group" aria-label="Setup totals" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {stats.map((stat) => <SetupStatCard key={stat.label} stat={stat} />)}
     </div>
   );
@@ -228,34 +221,41 @@ export function DashboardContent({ workspace }: { workspace: WorkspaceId }) {
   const dashboard = dashboards[workspace];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <p className="text-muted-foreground text-sm">{dashboard.summary}</p>
       {dashboard.stats ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {dashboard.stats.map((stat) => <StatCard key={stat.label} stat={stat} />)}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {dashboard.stats.map((stat) => <StatCard key={stat.label} {...stat} />)}
         </div>
       ) : <SetupStats />}
-      <Card>
-        <CardHeader>
-          <CardTitle>{dashboard.listTitle}</CardTitle>
-          <CardDescription>Example items for this workspace.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="divide-y">
-            {dashboard.items.map((item) => (
-              <li key={item.title} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-medium">{item.title}</p>
-                  <p className="text-muted-foreground mt-1 text-xs">{item.detail}</p>
-                </div>
-                <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[item.tone]}`}>
-                  {item.status}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+      {dashboard.userSearch && <UserAccessSearch />}
+      {dashboard.listTitle && dashboard.items && (
+        <Card className="gap-0 py-0">
+          <CardHeader className="flex items-center gap-3 border-b px-4 py-3 [.border-b]:pb-3">
+            <ListChecks aria-hidden="true" className="text-primary size-5" />
+            <div>
+              <CardTitle className="text-base">{dashboard.listTitle}</CardTitle>
+              <CardDescription>Example items for this workspace.</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="px-4">
+            <ul className="divide-y">
+              {dashboard.items.map((item) => (
+                <li key={item.title} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-medium">{item.title}</p>
+                    <p className="text-muted-foreground mt-1 text-xs">{item.detail}</p>
+                  </div>
+                  <span className={`flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[item.tone]}`}>
+                    {item.tone === "positive" ? <CircleCheck className="size-3.5" aria-hidden="true" /> : <Clock3 className="size-3.5" aria-hidden="true" />}
+                    {item.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

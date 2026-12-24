@@ -200,6 +200,21 @@ export function createMockApiAdapter(
     if (!user) return respond(config, [401, { detail: "Could not validate credentials." }]);
 
     if (method === "get" && path === "users/me") return respond(config, [200, user]);
+    if (method === "delete" && /^rbac\/users\/\d+\/roles\/\d+$/.test(path)) {
+      const [, , userId, , roleId] = path.split("/").map(Number);
+      const target = Object.values(data.users).find((u) => u.id === userId);
+      const role = target?.roles.find((r) => r.id === roleId);
+      if (!target || !role) return respond(config, [404, { detail: "User does not have that role." }]);
+      target.roles = target.roles.filter((r) => r.id !== roleId);
+      target.role_names = target.roles.map((r) => r.name);
+      target.permission_names = target.roles.flatMap((r) => r.permissions.map((p) => p.name));
+      return respond(config, [200, target]);
+    }
+    if (method === "get" && path === "users/search") {
+      const ippis = String(params.ippis_number ?? "");
+      const found = Object.values(data.users).find((u) => u.ippis_number === ippis);
+      return respond(config, found ? [200, found] : [404, { detail: "User not found." }]);
+    }
     if (method === "get" && path === "payslips/me") return respond(config, [200, paged(data.payslips, params)]);
     if (method === "get" && /^payslips\/me\/[\w-]+$/.test(path)) {
       const id = path.split("/").pop();
