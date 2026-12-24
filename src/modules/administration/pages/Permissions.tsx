@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { DataTable } from "@/components/shared/DataTable";
 import { Field } from "@/components/shared/Field";
 import { FormDialog } from "@/components/shared/FormDialog";
@@ -43,7 +43,15 @@ export default function Permissions() {
               className: "text-right",
               cell: (p) => (
                 <FormDialog
-                  trigger={<Button variant="ghost" size="sm">Delete</Button>}
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 /> Delete
+                    </Button>
+                  }
                   title={`Delete ${p.name}?`}
                   description="It is removed from every role."
                   destructive

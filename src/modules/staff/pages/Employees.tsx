@@ -12,12 +12,13 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRoles } from "@/modules/administration";
-import { errorMessage, errorStatus } from "@/lib/errors";
+import { revokeUserRole } from "@/modules/administration/api";
+import { errorMessage } from "@/lib/errors";
 import { fullName } from "@/lib/format";
 import { authKeys, useUser } from "@/modules/auth/useAuth";
 import type { StaffUser } from "@/modules/auth/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { assignRoles, registerStaff, removeRole, toggleSuperuser, type RegisteredStaff } from "../api";
+import { assignRoles, registerStaff, toggleSuperuser, type RegisteredStaff } from "../api";
 import { useDepartments, useRefreshStaff, useStaff, useUnits } from "../hooks";
 
 const PAGE_SIZE = 25;
@@ -92,11 +93,11 @@ function RolesCell({ person }: { person: StaffUser }) {
 
   const revoke = async (roleId: number) => {
     try {
-      await removeRole(person.id, roleId);
+      await revokeUserRole(person.id, roleId);
       toast.success("Role removed.");
       await after();
     } catch (error) {
-      toast.error([404, 405].includes(errorStatus(error)!) ? "The server cannot remove roles yet." : errorMessage(error));
+      toast.error(errorMessage(error));
     }
   };
 

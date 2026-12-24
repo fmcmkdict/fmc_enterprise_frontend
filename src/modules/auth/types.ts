@@ -29,6 +29,13 @@ export interface StaffUser {
   roles: Role[];
 }
 
+/** `UserAccessRead` in the API: `GET /api/v1/users/search`. */
+export interface UserAccess extends StaffUser {
+  ippis_number: string | null;
+  role_names: string[];
+  permission_names: string[];
+}
+
 /** `GET /api/v1/users/me`. Optional fields are proposed additions. */
 export interface AuthUser extends StaffUser, Principal {
   department?: { id: number; name: string } | null;

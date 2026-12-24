@@ -34,8 +34,7 @@ export const saveUnit = (data: OrgInput & { department_id: number }, id?: number
 export const listStaff = (skip: number, limit: number) => get<StaffUser[]>(`${V1}/users/users`, { skip, limit });
 export const registerStaff = async (data: NewStaff) => (await api.post<RegisteredStaff>(`${V1}/auth/register`, data)).data;
 export const assignRoles = (userId: number, role_ids: number[]) => api.post(`${V1}/users/${userId}/roles`, { role_ids });
-/** Proposed endpoint: the API cannot revoke roles yet. */
-export const removeRole = (userId: number, roleId: number) => api.delete(`${V1}/users/${userId}/roles/${roleId}`);
+// Revoking lives on the RBAC router: see `revokeUserRole` in modules/administration/api.
 export const toggleSuperuser = (userId: number) => api.patch(`${V1}/users/${userId}/superuser`);
 
 export const downloadTemplate = () => downloadFile(`${V1}/onboarding/template`, "onboarding_template.csv");

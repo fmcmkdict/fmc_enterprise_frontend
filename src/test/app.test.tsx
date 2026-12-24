@@ -97,6 +97,78 @@ describe("routing and access", () => {
     await heading("Setup");
   });
 
+  it.each([
+    ["/dashboard/staff", "Staff Dashboard", "My leave and payslip activity"],
+    ["/dashboard/department", "Department Dashboard", "Department leave queue"],
+    ["/dashboard/hr", "HR Dashboard", "Staff and onboarding"],
+    ["/dashboard/finance", "Finance Dashboard", "Payroll batch activity"],
+    // The admin workspace has no activity list; "shows live setup totals" covers it.
+  ])("shows %s with workspace-specific dashboard content", async (path, title, section) => {
+    open(path, "admin");
+    await heading(title);
+    expect(await screen.findByText(section)).toBeTruthy();
+  });
+
+  it("shows live setup totals in a four-column card grid", async () => {
+    open("/dashboard/admin", "admin");
+
+    for (const label of ["Total Roles", "Total Permissions", "Total departments", "Total units"]) {
+      await screen.findByText(label);
+    }
+    await waitFor(() => expect(screen.getAllByText("0")).toHaveLength(4));
+
+    const stats = screen.getByRole("group", { name: "Setup totals" });
+    expect(stats.className).toContain("xl:grid-cols-4");
+    expect(requests).toEqual(expect.arrayContaining([
+      expect.stringContaining("/rbac/roles"),
+      expect.stringContaining("/rbac/permissions"),
+      expect.stringContaining("/department"),
+      expect.stringContaining("/units"),
+    ]));
+  });
+
+  it("looks a user up by IPPIS number and shows their roles and permissions", async () => {
+    open("/dashboard/admin", "admin");
+
+    await userEvent.type(await screen.findByLabelText("IPPIS number"), "10002");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(await screen.findByText("Terhemba Iorfa")).toBeTruthy();
+    expect(await screen.findByText("Roles (2)")).toBeTruthy();
+    expect(await screen.findByText("leave:review")).toBeTruthy();
+    // The staff role is required, so only the other role can be revoked.
+    expect(await screen.findByRole("button", { name: "Revoke hod from hod" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Revoke staff from hod" })).toBeNull();
+    await waitFor(() =>
+      expect(requests.some((url) => url.includes("/users/search"))).toBe(true),
+    );
+  });
+
+  it("revokes a role from its pill in the user lookup", async () => {
+    open("/dashboard/admin", "admin");
+
+    await userEvent.type(await screen.findByLabelText("IPPIS number"), "10002");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Revoke hod from hod" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+
+    expect(await screen.findByText("Roles (1)")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Revoke hod from hod" })).toBeNull();
+    expect(screen.queryByText("leave:review")).toBeNull();
+    expect(requests).toEqual(
+      expect.arrayContaining([expect.stringContaining("/rbac/users/2/roles/")]),
+    );
+  });
+
+  it("says so when no user holds the IPPIS number searched for", async () => {
+    open("/dashboard/admin", "admin");
+
+    await userEvent.type(await screen.findByLabelText("IPPIS number"), "999999");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(await screen.findByText(/No user holds IPPIS number/)).toBeTruthy();
+  });
+
   it("does not show one user's data to the next", async () => {
     open("/dashboard/staff", "preparer");
     await heading("Staff Dashboard");
