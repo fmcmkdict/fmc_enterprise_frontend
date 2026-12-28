@@ -1,18 +1,15 @@
 import { useState } from "react";
-import { Download, Upload } from "lucide-react";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/shared/DataTable";
-import { Field } from "@/components/shared/Field";
-import { FormDialog } from "@/components/shared/FormDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { QueryState } from "@/components/shared/States";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
-import { bulkUpload, downloadTemplate } from "../api";
-import { useOnboardingBatch, useOnboardingBatches, useRefreshStaff } from "../hooks";
+import { downloadTemplate } from "../api";
+import { useOnboardingBatch, useOnboardingBatches } from "../hooks";
 
 function BatchErrors({ id }: { id: number }) {
   const query = useOnboardingBatch(id);
@@ -35,7 +32,6 @@ function BatchErrors({ id }: { id: number }) {
 
 export default function Onboarding() {
   const query = useOnboardingBatches();
-  const refresh = useRefreshStaff();
   const [selected, setSelected] = useState<number | null>(null);
   const template = () => downloadTemplate().catch((e) => toast.error(errorMessage(e)));
 
@@ -43,23 +39,8 @@ export default function Onboarding() {
     <>
       <PageHeader
         title="Staff Onboarding"
-        description="Create many accounts from a CSV or Excel file."
-        actions={
-          <>
-            <Button variant="outline" onClick={template}><Download /> Template</Button>
-            <FormDialog
-              trigger={<Button><Upload /> Bulk upload</Button>}
-              title="Upload staff file"
-              submitLabel="Upload"
-              successMessage="Upload received. Processing in the background."
-              onSubmit={async (form) => { await bulkUpload(form); await refresh(); }}
-            >
-              <Field label="CSV or Excel file" hint="Up to 15 MB.">
-                {(id) => <Input id={id} name="file" type="file" accept=".csv,.xlsx,.xls" required />}
-              </Field>
-            </FormDialog>
-          </>
-        }
+        description="Review staff uploads and row errors."
+        actions={<Button variant="outline" onClick={template}><Download /> Template</Button>}
       />
       <QueryState query={query} isEmpty={(d) => !d.length} empty="No uploads yet">
         {(batches) => (

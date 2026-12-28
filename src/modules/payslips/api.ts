@@ -9,7 +9,8 @@ export interface ListFilters { year?: number; month?: number; status?: string; p
 
 const get = async <T>(url: string, params?: object) => (await api.get<T>(url, { params })).data;
 
-export const listMyPayslips = (filters: ListFilters) => get<Page<Payslip>>(`${BASE}/me`, filters);
+export const listMyPayslips = async (filters: ListFilters, signal?: AbortSignal) =>
+  (await api.get<Page<Payslip>>(`${BASE}/me`, { params: filters, signal })).data;
 export const getMyPayslip = (id: string) => get<Payslip>(`${BASE}/me/${id}`);
 export const setEmailPreference = (payslip_email_opt_in: boolean) =>
   api.patch(`${BASE}/me/notifications`, { payslip_email_opt_in });

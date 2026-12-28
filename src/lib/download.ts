@@ -5,7 +5,11 @@ export async function downloadFile(url: string, filename: string) {
   const response = await api.get<Blob>(url, { responseType: "blob", timeout: 120_000 });
   const header = String(response.headers["content-disposition"] ?? "");
   const name = /filename="?([^";]+)"?/.exec(header)?.[1] ?? filename;
-  const href = URL.createObjectURL(response.data);
+  saveBlob(response.data, name);
+}
+
+export function saveBlob(blob: Blob, name: string) {
+  const href = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = href;
   link.download = name;

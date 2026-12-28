@@ -11,7 +11,8 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { LoadingState } from "@/components/shared/States";
 import { AppSidebar } from "./AppSidebar";
-import { availableWorkspaces, workspaces, type WorkspaceId } from "../workspaces";
+import { Forbidden } from "../guards";
+import { availableWorkspaces, type WorkspaceId } from "../workspaces";
 import { useUser } from "@/modules/auth/useAuth";
 
 export interface RouteHandle {
@@ -25,8 +26,8 @@ export default function AppShell() {
   const { user } = useUser();
   // The current workspace comes from the route, never from stored state.
   const workspaceId = [...handles].reverse().find((h) => h.workspace)?.workspace ?? "staff";
-  const workspace =
-    availableWorkspaces(user).find((w) => w.id === workspaceId) ?? workspaces[workspaceId];
+  const workspace = availableWorkspaces(user).find((w) => w.id === workspaceId);
+  if (!workspace) return <Forbidden />;
 
   return (
     <SidebarProvider>

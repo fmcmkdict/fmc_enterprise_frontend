@@ -200,6 +200,46 @@ export function createMockApiAdapter(
     if (!user) return respond(config, [401, { detail: "Could not validate credentials." }]);
 
     if (method === "get" && path === "users/me") return respond(config, [200, user]);
+    if (method === "get" && path === "users") {
+      const search = String(params.search ?? "").toLowerCase();
+      const skip = Number(params.skip ?? 0);
+      const limit = Number(params.limit ?? 10);
+      const matches = Object.values(data.users).filter((u) => u.username.includes(search));
+      // Keep subsequent role mutations separate from the cached directory response.
+      const items = structuredClone(matches.slice(skip, skip + limit));
+      return respond(config, [200, { total: matches.length, items }]);
+    }
+    if (method === "get" && path === "onboarding/activations" && params.status === "PENDING") {
+      return respond(config, [200, { total: 0, items: [] }]);
+    }
+    if (method === "get" && /^onboarding\/users\/\d+\/activation-status$/.test(path)) {
+      const userId = Number(path.split("/")[2]);
+      return respond(config, [200, {
+        user_id: userId, username: "jdoe", email: "john.doe@example.gov.ng", batch_id: 10,
+        is_active: true, activation_method: "EMAIL_TOKEN", must_change_password: false,
+        temporary_password_expires_at: null, temporary_password_claimed_at: null,
+        activation_status: "PENDING", activation_issued_at: "2026-12-26T05:16:03.312557Z",
+        activation_sent_at: null, activation_expires_at: "2027-01-02T05:16:03.312557Z",
+        activated_at: null, has_valid_token: true,
+      }]);
+    }
+    if (method === "get" && path === "onboarding/activation-summary") {
+      return respond(config, [200, {
+        total_accounts: 8, email_activation_required: 5, password_change_required: 1,
+        password_expired: 0, setup_complete: 2, activated: 3, pending: 1, expired: 1,
+        not_required: 0, unknown: 0, valid_outstanding_tokens: 1, activation_rate: 60,
+      }]);
+    }
+    if (method === "post" && path === "auth/register") {
+      if (body.username in data.users) {
+        return respond(config, [409, { detail: "Username already exists." }]);
+      }
+      return respond(config, [201, {
+        ...body,
+        activation_email_sent: Boolean(body.email),
+        temporary_password: body.email ? null : "mock-only-password",
+      }]);
+    }
     if (method === "delete" && /^rbac\/users\/\d+\/roles\/\d+$/.test(path)) {
       const [, , userId, , roleId] = path.split("/").map(Number);
       const target = Object.values(data.users).find((u) => u.id === userId);

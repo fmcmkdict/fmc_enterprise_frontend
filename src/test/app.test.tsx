@@ -1,13 +1,16 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError } from "axios";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "@/api/api";
 import { routes } from "@/app/router";
+import * as download from "@/lib/download";
 import { queryClient } from "@/lib/queryClient";
-import { createMockApiAdapter } from "./mockApi";
+import { authKeys } from "@/modules/auth/useAuth";
+import { staffKeys } from "@/modules/staff/hooks";
+import { createMockApiAdapter, createTestFixtures } from "./mockApi";
 
 let requests: string[] = [];
 
@@ -23,6 +26,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   queryClient.clear();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function open(path: string, as?: string) {
@@ -76,7 +81,7 @@ describe("routing and access", () => {
   it("hides management navigation from staff-only users", async () => {
     open("/", "staff");
     await heading("Staff Dashboard");
-    expect(screen.queryByRole("link", { name: "Finance Dashboard" })).toBeNull();
+    expect(screen.queryByText("Workspaces")).toBeNull();
     expect(screen.queryByText("Management")).toBeNull();
   });
 
@@ -92,21 +97,307 @@ describe("routing and access", () => {
     await waitFor(() => expect(requests.some((url) => url.includes("/payslips/batches"))).toBe(true));
   });
 
-  it("allows dashboard routes independently of client permission checks", async () => {
-    open("/dashboard/admin", "hod");
-    await heading("Setup");
+  it.each([
+    ["/dashboard/hr", "staff", "HR Dashboard"],
+    ["/dashboard/department", "hr", "Department Dashboard"],
+    ["/dashboard/finance", "admin", "Finance Dashboard"],
+    ["/dashboard/admin", "hod", "Setup"],
+    ["/admin", "staff", "Setup"],
+  ])("blocks direct access to %s without a workspace grant", async (path, username, title) => {
+    open(path, username);
+    await screen.findByRole("heading", { name: "You do not have access to this page" });
+    expect(screen.queryByText(title)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bulk Onboarding" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Register User" })).toBeNull();
+    expect(requests).toEqual(["/api/v1/users/me"]);
+  });
+
+  it("checks workspace membership when returning to a dashboard after login", async () => {
+    open("/dashboard/hr");
+    await signIn("staff");
+    await heading("You do not have access to this page");
+    await userEvent.click(screen.getByRole("link", { name: "Back to Staff Dashboard" }));
+    await heading("Staff Dashboard");
   });
 
   it.each([
-    ["/dashboard/staff", "Staff Dashboard", "My leave and payslip activity"],
-    ["/dashboard/department", "Department Dashboard", "Department leave queue"],
-    ["/dashboard/hr", "HR Dashboard", "Staff and onboarding"],
-    ["/dashboard/finance", "Finance Dashboard", "Payroll batch activity"],
+    [9, "staff", "Good morning, Okafor!"],
+    [12, "hr", "Good afternoon, Eze!"],
+    [18, "admin", "Good evening, Tyokaa!"],
+  ] as const)("greets the signed-in user at %i local time", async (hour, username, greeting) => {
+    vi.setSystemTime(new Date(2026, 11, 27, hour));
+    open("/dashboard/staff", username);
+    const title = await heading("Staff Dashboard");
+    expect(title.nextElementSibling?.textContent).toBe(greeting);
+    expect(screen.queryByText(/Sample dashboard data/)).toBeNull();
+    expect(screen.queryByText("My leave and payslip activity")).toBeNull();
+  });
+
+  it("counts the payslips available to the staff member in the dashboard header", async () => {
+    open("/dashboard/staff", "staff");
+    const title = await heading("Staff Dashboard");
+    const pill = await screen.findByText("1 payslip");
+    expect(pill.closest("[data-slot=badge]")).toBeTruthy();
+    // The pill sits in the header's actions slot, beside the greeting.
+    expect(title.closest("div")?.parentElement?.contains(pill)).toBe(true);
+    await waitFor(() => expect(requests).toContain("/api/v1/payslips/me"));
+  });
+
+  it("filters the delivery chart and history across payslip pages", async () => {
+    const mockApi = createMockApiAdapter(sessionStorage);
+    const [slip] = createTestFixtures().payslips;
+    api.defaults.adapter = async (config) => {
+      const response = await mockApi(config);
+      if (config.url !== "/api/v1/payslips/me") return response;
+      const page = config.params.page;
+      const older = { ...slip, id: "p-2", payroll_year: 2025, email_status: "FAILED", available: false };
+      return { ...response, data: { items: [page === 1 ? slip : older], total: 2, page_size: 1, page } };
+    };
+    open("/dashboard/staff", "staff");
+    await screen.findByText("50% sent");
+    await userEvent.click(screen.getByRole("button", { name: "Available 1" }));
+    expect(screen.getByText("100% sent")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "All payslips 2" }));
+    await userEvent.selectOptions(screen.getByLabelText("Payroll year"), "2025");
+    expect(screen.getByText("0% sent")).toBeTruthy();
+    const search = screen.getByRole("searchbox");
+    await userEvent.type(search, "Jan");
+    expect(screen.getByText("No matching payslips.")).toBeTruthy();
+    await userEvent.clear(search);
+    expect(screen.getByRole("link", { name: "View October 2025 payslip" }).getAttribute("href")).toBe("/payslips/p-2");
+  });
+
+  it("uses the username when the staff member has no first name", async () => {
+    const { staff } = createTestFixtures().users;
+    queryClient.setQueryData(authKeys.me, { ...staff, first_name: " " });
+    open("/dashboard/staff", "staff");
+    await screen.findByText(/^Good (morning|afternoon|evening), staff!$/);
+  });
+
+  it.each([
+    ["/dashboard/department", "hod", "Department Dashboard", "Department leave queue"],
+    ["/dashboard/hr", "admin", "HR Dashboard", "Staff by department"],
+    ["/dashboard/finance", "preparer", "Finance Dashboard", "Payroll batch activity"],
     // The admin workspace has no activity list; "shows live setup totals" covers it.
-  ])("shows %s with workspace-specific dashboard content", async (path, title, section) => {
-    open(path, "admin");
+  ])("shows %s with workspace-specific dashboard content", async (path, username, title, section) => {
+    open(path, username);
     await heading(title);
     expect(await screen.findByText(section)).toBeTruthy();
+  });
+
+  it("shows pending account activations in HR onboarding insights", async () => {
+    const mockApi = createMockApiAdapter(sessionStorage);
+    api.defaults.adapter = async (config) => {
+      const response = await mockApi(config);
+      if (config.url !== "/api/v1/onboarding/activations") return response;
+      return {
+        ...response,
+        data: {
+          total: 1,
+          items: [
+            {
+              user_id: 45,
+              username: "jdoe",
+              email: "john@example.com",
+              batch_id: 10,
+              is_active: true,
+              activation_method: "EMAIL_TOKEN",
+              must_change_password: false,
+              temporary_password_expires_at: null,
+              temporary_password_claimed_at: null,
+              activation_status: "PENDING",
+              activation_issued_at: "2026-12-24T10:00:00Z",
+              activation_sent_at: "2026-12-24T10:00:00Z",
+              activation_expires_at: "2026-12-31T10:00:00Z",
+              activated_at: null,
+              has_valid_token: true,
+            },
+          ],
+        },
+      };
+    };
+
+    open("/dashboard/hr", "hr");
+    expect(await screen.findByText("jdoe")).toBeTruthy();
+    expect(screen.getByText("john@example.com")).toBeTruthy();
+    expect(screen.getByText("Pending")).toBeTruthy();
+
+    // The row action reads the account's state from its own endpoint.
+    await userEvent.click(screen.getByRole("button", { name: "View" }));
+    expect(
+      await screen.findByRole("heading", { name: "Activation status: jdoe" }),
+    ).toBeTruthy();
+    expect(await screen.findByText("Email token")).toBeTruthy();
+  });
+
+  it("registers a staff member from HR and displays a dismissible temporary password", async () => {
+    open("/dashboard/hr", "hr");
+    await screen.findByText("No pending activations");
+    await userEvent.click(await screen.findByRole("button", { name: "Register User" }));
+    await userEvent.type(screen.getByLabelText("Surname"), "Okoro");
+    await userEvent.type(screen.getByLabelText("First name"), "Jane");
+    await userEvent.type(screen.getByLabelText("Username"), "jokoro");
+    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+
+    expect(await screen.findByText("mock-only-password")).toBeTruthy();
+    expect(requests.filter((url) => url === "/api/v1/onboarding/activations")).toHaveLength(2);
+    expect(screen.getByText("jokoro")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText("mock-only-password")).toBeNull();
+  });
+
+  it("keeps registration open on errors and retries with email and the selected unit", async () => {
+    queryClient.setQueryData(staffKeys.departments, [{ id: 1, name: "Nursing" }, { id: 2, name: "Dental" }]);
+    queryClient.setQueryData(staffKeys.units, [{ id: 3, department_id: 1, name: "Ward A" }]);
+    open("/dashboard/hr", "hr");
+    await userEvent.click(await screen.findByRole("button", { name: "Register User" }));
+    await userEvent.type(screen.getByLabelText("Surname"), "Okoro");
+    await userEvent.type(screen.getByLabelText("First name"), "Jane");
+    await userEvent.type(screen.getByLabelText("Username"), "staff");
+    await userEvent.type(screen.getByLabelText("Email"), "jane@example.org");
+    await userEvent.selectOptions(screen.getByLabelText("Department"), "1");
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "3");
+    await userEvent.selectOptions(screen.getByLabelText("Department"), "2");
+    expect(screen.queryByRole("option", { name: "Ward A" })).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("Department"), "1");
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "3");
+    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+    expect(await screen.findByText("Username already exists.")).toBeTruthy();
+
+    await userEvent.type(screen.getByLabelText("Username"), "123");
+    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(requests.filter((url) => url.endsWith("/auth/register"))).toHaveLength(2);
+    expect(screen.queryByText("mock-only-password")).toBeNull();
+  });
+
+  it("submits staff bulk uploads from the HR dashboard", async () => {
+    open("/dashboard/hr", "hr");
+    await userEvent.click(await screen.findByRole("button", { name: "Bulk Onboarding" }));
+    const file = new File(["username\nexample"], "staff.csv", { type: "text/csv" });
+    const input = screen.getByLabelText<HTMLInputElement>("CSV or Excel file");
+    await userEvent.upload(input, file);
+    expect(input.files?.[0]).toBe(file);
+    expect(input.name).toBe("file");
+    // jsdom's native required check cannot see user-event's simulated FileList.
+    fireEvent.submit(input.form!);
+
+    await waitFor(() => expect(requests).toContain("/api/v1/onboarding/bulk-upload"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps the template and upload history on Onboarding without a second upload button", async () => {
+    open("/staff/onboarding", "hr");
+    await screen.findByText("No uploads yet");
+    expect(screen.getByRole("button", { name: "Template" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Bulk (upload|Onboarding)/ })).toBeNull();
+  });
+
+  it("opens employee actions from the row menu and protects the current account", async () => {
+    open("/staff/employees", "admin");
+    const menu = await screen.findByRole("button", { name: "Actions for hod" });
+    expect(screen.queryByRole("button", { name: "Add role" })).toBeNull();
+    await userEvent.click(menu);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Add role" }));
+    await screen.findByRole("dialog", { name: "Add a role to Terhemba Iorfa" });
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(menu);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Grant superuser" }));
+    await screen.findByRole("dialog", { name: "Grant superuser for Terhemba Iorfa?" });
+    expect(requests).not.toContain("/api/v1/users/2/superuser");
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(requests).toContain("/api/v1/users/2/superuser"));
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for admin" }));
+    await screen.findByRole("menuitem", { name: "Add role" });
+    expect(screen.queryByRole("menuitem", { name: /superuser/i })).toBeNull();
+  });
+
+  it("exports the filtered employee list across pages as CSV", async () => {
+    const save = vi.spyOn(download, "saveBlob").mockImplementation(() => {});
+    const mockApi = createMockApiAdapter(sessionStorage);
+    const { hod } = createTestFixtures().users;
+    api.defaults.adapter = async (config) => {
+      if (config.url !== "/api/v1/users" || config.params.search !== "hod") return mockApi(config);
+      const person = config.params.skip === 0 ? hod : {
+        ...hod, id: 30, username: "hod2", sur_name: '=Example, "Name"',
+      };
+      return { config, data: { total: 2, items: [person] }, status: 200, statusText: "OK", headers: {} };
+    };
+    open("/staff/employees", "admin");
+    await userEvent.type(await screen.findByRole("searchbox"), "hod{Enter}");
+    await screen.findByText("2 employees");
+    await userEvent.click(screen.getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const [file, filename] = save.mock.calls[0];
+    expect(filename).toBe("employees.csv");
+    const csv = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsText(file);
+    });
+    expect(csv.split("\r\n")).toHaveLength(3);
+    expect(csv).toContain('"Terhemba Iorfa","hod"');
+    expect(csv).toContain(`"'=Example, ""Name"" Iorfa","hod2"`);
+  });
+
+  it("only revokes an employee's role after confirmation", async () => {
+    open("/staff/employees", "admin");
+    const remove = { name: "Remove hod from hod" };
+    const revokeUrl = "/api/v1/rbac/users/2/roles/21";
+    await userEvent.click(await screen.findByRole("button", remove));
+    await screen.findByRole("dialog", { name: "Revoke the hod role?" });
+    expect(screen.getByText(/Terhemba Iorfa \(@hod\)/)).toBeTruthy();
+    expect(requests).not.toContain(revokeUrl);
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(requests).not.toContain(revokeUrl);
+    expect(screen.queryByRole("button", { name: "Remove staff from hod" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", remove));
+    await userEvent.click(screen.getByRole("button", { name: "Revoke role" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(requests.filter((url) => url === revokeUrl)).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByRole("button", remove)).toBeNull());
+  });
+
+  it("searches and pages through employees using the same users endpoint", async () => {
+    const mockApi = createMockApiAdapter(sessionStorage);
+    const { staff, hod } = createTestFixtures().users;
+    const people = [hod, ...Array.from({ length: 11 }, (_, i) => ({
+      ...staff, id: 100 + i, username: `nurse-${i + 1}`,
+    }))];
+    const queries: unknown[] = [];
+    api.defaults.adapter = async (config) => {
+      if (config.url !== "/api/v1/users" || config.method !== "get") return mockApi(config);
+      queries.push(config.params);
+      const { search, skip, limit } = config.params;
+      const matches = people.filter((p) => p.username.includes(search));
+      const data = { total: matches.length, items: matches.slice(skip, skip + limit) };
+      return { config, data, status: 200, statusText: "OK", headers: {} };
+    };
+
+    open("/staff/employees", "hr");
+    await screen.findByText("12 employees");
+    expect(queries[0]).toEqual({ search: "", skip: 0, limit: 10 });
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Page 2 of 2");
+
+    const input = screen.getByRole("searchbox", { name: "Search employees" });
+    await userEvent.type(input, " nurse {Enter}");
+    await screen.findByText("11 employees");
+    expect(queries.at(-1)).toEqual({ search: "nurse", skip: 0, limit: 10 });
+    expect(screen.getByText("nurse-1")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("nurse-11");
+    expect(queries.at(-1)).toEqual({ search: "nurse", skip: 10, limit: 10 });
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Next" }).disabled).toBe(true);
+
+    await userEvent.type(input, "missing");
+    await screen.findByText("No matching employees");
+    expect(queries.at(-1)).toEqual({ search: "nurse missing", skip: 0, limit: 10 });
+    await userEvent.clear(input);
+    await screen.findByText("12 employees");
+    expect(screen.getByText("Page 1 of 2")).toBeTruthy();
   });
 
   it("shows live setup totals in a four-column card grid", async () => {
