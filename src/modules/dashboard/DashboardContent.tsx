@@ -26,6 +26,7 @@ import { errorMessage } from "@/lib/errors";
 import { usePermissions, useRoles } from "@/modules/administration/hooks";
 import { useDepartments, useUnits } from "@/modules/staff/hooks";
 import { Button } from "@/components/ui/button";
+import { HrDashboard } from "./HrDashboard";
 import { UserAccessSearch } from "./UserAccessSearch";
 
 type DashboardItem = {
@@ -53,20 +54,9 @@ type DashboardDefinition = {
   items?: DashboardItem[];
 };
 
-const dashboards: Record<WorkspaceId, DashboardDefinition> = {
-  staff: {
-    summary: "Your leave and payslip overview.",
-    stats: [
-      { label: "Leave balance", value: "18 days", detail: "Annual leave remaining", icon: CalendarDays },
-      { label: "Leave requests", value: "1 pending", detail: "Awaiting review", icon: ClipboardCheck },
-      { label: "Latest payslip", value: "November 2026", detail: "Published November 28", icon: FileText },
-    ],
-    listTitle: "My leave and payslip activity",
-    items: [
-      { title: "Annual leave request", detail: "January 12–16, 2027 · 5 working days", status: "Pending review", tone: "warning" },
-      { title: "November 2026 payslip", detail: "Published November 28, 2026", status: "Available", tone: "positive" },
-    ],
-  },
+type ContentWorkspace = Exclude<WorkspaceId, "staff">;
+
+const dashboards: Record<Exclude<ContentWorkspace, "hr">, DashboardDefinition> = {
   department: {
     summary: "A snapshot of requests and work awaiting departmental action.",
     stats: [
@@ -78,19 +68,6 @@ const dashboards: Record<WorkspaceId, DashboardDefinition> = {
     items: [
       { title: "Leave requests to review", detail: "8 applications are awaiting review", status: "Needs review", tone: "warning" },
       { title: "Recommendations due", detail: "3 applications are ready for recommendation", status: "In progress", tone: "neutral" },
-    ],
-  },
-  hr: {
-    summary: "A snapshot of staff records and onboarding activity.",
-    stats: [
-      { label: "Active employees", value: "1,248", detail: "Across the organization", icon: Users },
-      { label: "Onboarding records", value: "12", detail: "Awaiting completion", icon: ClipboardCheck },
-      { label: "Departments", value: "16", detail: "Organization-wide", icon: Building2 },
-    ],
-    listTitle: "Staff and onboarding",
-    items: [
-      { title: "New staff onboarding", detail: "12 staff records need follow-up", status: "In progress", tone: "warning" },
-      { title: "Staff directory", detail: "Employee records are available for review", status: "Up to date", tone: "positive" },
     ],
   },
   finance: {
@@ -217,7 +194,9 @@ function SetupStats() {
   );
 }
 
-export function DashboardContent({ workspace }: { workspace: WorkspaceId }) {
+export function DashboardContent({ workspace }: { workspace: ContentWorkspace }) {
+  if (workspace === "hr") return <HrDashboard />;
+
   const dashboard = dashboards[workspace];
 
   return (

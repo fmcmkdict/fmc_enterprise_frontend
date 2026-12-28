@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { IdCard, KeyRound, LoaderCircle, Search, ShieldCheck, ShieldPlus, UserRound, X } from "lucide-react";
+import { KeyRound, LoaderCircle, Search, ShieldCheck, ShieldPlus, UserRound, X } from "lucide-react";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { LoadingState } from "@/components/shared/States";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -12,8 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DashboardSearchInput } from "./DashboardSearchInput";
 import { errorMessage, errorStatus } from "@/lib/errors";
 import { formatDate, fullName } from "@/lib/format";
 import type { Role, UserAccess } from "@/modules/auth/types";
@@ -222,23 +221,18 @@ export function UserAccessSearch() {
               Enter a staff member’s IPPIS number to review permissions and manage roles.
             </CardDescription>
           </CardHeader>
-          <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-            <div className="grid min-w-0 max-w-80 flex-[1_1_10rem] gap-1.5">
-              <Label htmlFor="ippis-search">IPPIS number</Label>
-              <div className="relative">
-                <IdCard className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden="true" />
-                <Input
-                  id="ippis-search"
-                  name="ippis"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="e.g. 317752"
-                  className="bg-background focus-visible:border-primary focus-visible:ring-primary/20 rounded-lg pl-10 tabular-nums dark:bg-background"
-                  value={term}
-                  onChange={(event) => setTerm(event.target.value)}
-                />
-              </div>
-            </div>
+          <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+            <DashboardSearchInput
+              id="ippis-search"
+              name="ippis"
+              aria-label="IPPIS number"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="Search by IPPIS number"
+              className="max-w-80 flex-[1_1_10rem] tabular-nums"
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+            />
             <Button type="submit" className="rounded-lg" disabled={!term.trim() || query.isFetching}>
               {query.isFetching ? <LoaderCircle className="motion-safe:animate-spin" /> : <Search />}
               {query.isFetching ? "Searching..." : "Search"}

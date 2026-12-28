@@ -14,6 +14,33 @@ export interface OnboardingBatchDetail extends OnboardingBatch {
   errors: { id: number; row_number: number; row_identifier: string | null; field_name: string | null; error_message: string }[];
 }
 
+/** The eight states in the API's `ActivationStatus` enum. */
+export type ActivationStatus =
+  | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_EXPIRED" | "SETUP_COMPLETE" | "PENDING"
+  | "ACTIVATED" | "EXPIRED" | "NOT_REQUIRED" | "UNKNOWN";
+
+/** `ActivationRead` in the API: one account's onboarding state. */
+export interface ActivationRead {
+  user_id: number; username: string; email: string | null; batch_id: number | null;
+  is_active: boolean; activation_method: string; must_change_password: boolean;
+  temporary_password_expires_at: string | null; temporary_password_claimed_at: string | null;
+  activation_status: ActivationStatus; activation_issued_at: string | null;
+  activation_sent_at: string | null; activation_expires_at: string | null;
+  activated_at: string | null; has_valid_token: boolean;
+}
+
+/** `ActivationPage` in the API: `total` counts every match, `items` only this page. */
+export interface ActivationPage { total: number; items: ActivationRead[] }
+
+/** `ActivationSummary` in the API: counts per account state, plus usable invitations. */
+export interface ActivationSummary {
+  total_accounts: number; email_activation_required: number; password_change_required: number;
+  password_expired: number; setup_complete: number; activated: number; pending: number;
+  expired: number; not_required: number; unknown: number; valid_outstanding_tokens: number;
+  /** Null when there is nothing to measure. */
+  activation_rate: number | null;
+}
+
 export interface NewStaff {
   sur_name: string; first_name: string; username: string; email?: string; ippis_number?: string;
   designation?: string; department_id?: number; unit_id?: number;
@@ -31,7 +58,12 @@ export const listUnits = () => get<Unit[]>(`${V1}/units`);
 export const saveUnit = (data: OrgInput & { department_id: number }, id?: number) =>
   id ? api.put(`${V1}/units/${id}`, data) : api.post(`${V1}/units`, data);
 
-export const listStaff = (skip: number, limit: number) => get<StaffUser[]>(`${V1}/users/users`, { skip, limit });
+export interface StaffListParams { search: string; skip: number; limit: number }
+export interface UserPage { total: number; items: StaffUser[] }
+
+export const listStaff = async (params: StaffListParams, signal?: AbortSignal) =>
+  (await api.get<UserPage>(`${V1}/users`, { params, signal })).data;
+
 export const registerStaff = async (data: NewStaff) => (await api.post<RegisteredStaff>(`${V1}/auth/register`, data)).data;
 export const assignRoles = (userId: number, role_ids: number[]) => api.post(`${V1}/users/${userId}/roles`, { role_ids });
 // Revoking lives on the RBAC router: see `revokeUserRole` in modules/administration/api.
@@ -41,4 +73,14 @@ export const downloadTemplate = () => downloadFile(`${V1}/onboarding/template`, 
 export const bulkUpload = (form: FormData) => api.post(`${V1}/onboarding/bulk-upload`, form, { timeout: 5 * 60_000 });
 export const listOnboardingBatches = () => get<OnboardingBatch[]>(`${V1}/onboarding/batches`);
 export const getOnboardingBatch = (id: number) => get<OnboardingBatchDetail>(`${V1}/onboarding/batches/${id}`);
+/** Accounts still awaiting activation. The API answers with a page, not a bare list. */
+export const listPendingActivations = (skip = 0, limit = 50) =>
+  get<ActivationPage>(`${V1}/onboarding/activations`, { status: "PENDING", skip, limit });
+/** One account's activation state, for the row-level "View" action. */
+export const getUserActivationStatus = (userId: number) =>
+  get<ActivationRead>(`${V1}/onboarding/users/${userId}/activation-status`);
 export const resendActivation = (userId: number) => api.post(`${V1}/onboarding/users/${userId}/resend-activation`);
+/** Counts accounts in each activation state. Pass `batchId` to limit it to one
+ * onboarding batch; omit it for the whole organization. */
+export const getActivationSummary = (batchId?: number) =>
+  get<ActivationSummary>(`${V1}/onboarding/activation-summary`, batchId ? { batch_id: batchId } : undefined);

@@ -16,7 +16,8 @@ A screen whose endpoint returns 404 or 405 shows "Not available on the server ye
 ## Part 1: existing endpoints the app now calls
 
 - Auth: `login`, `logout`, `refresh`, `activate`, `change-password`, `register`
-- Users: `GET /users/me`, `GET /users/users`, `POST /users/{id}/roles`, `PATCH /users/{id}/superuser`
+- Users: `GET /users/me`, `GET /users`, `POST /users/{id}/roles`, `PATCH /users/{id}/superuser`
+- The employee directory sends `search`, `skip` and `limit` to `GET /users`. The response contains `items` for the requested page and `total` for all matching users. A blank search lists all users.
 - Organisation: `GET|POST /department`, `PUT /department/{id}`, `GET|POST /units`, `PUT /units/{id}`
 - Onboarding: template, bulk upload, batches, batch detail
 - RBAC: roles and permissions list, create, delete; `PUT /rbac/roles/{name}/permissions`
@@ -98,7 +99,7 @@ Without these the app still works, but the profile shows blanks and the Departme
 | 2 | Revoke refresh tokens on logout, password change and deactivation. |
 | 3 | Rate-limit login. |
 | 4 | `department:view` must not allow create or update (departments and units). |
-| 5 | `GET /users/users` fails: the router passes `skip` and `limit`, the service accepts neither. |
+| 5 | Resolved. The employee directory uses `GET /users` with search and pagination. |
 | 6 | Activation email should link to `/auth/activate`, not `/api/v1/auth/activate`. The app accepts both for now. |
 | 7 | Seed and protect the `staff` role; give it to users who lack it. |
 | 8 | Stop an uploader approving or publishing their own payroll batch. The app hides this; the API still allows it with `payslip:manage` or superuser. |

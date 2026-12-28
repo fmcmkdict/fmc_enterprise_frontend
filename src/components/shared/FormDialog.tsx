@@ -15,6 +15,7 @@ import { errorMessage } from "@/lib/errors";
 /** A dialog around a form: closes on success, shows the API's message on failure. */
 export function FormDialog({
   trigger,
+  onClose,
   title,
   description,
   submitLabel = "Save",
@@ -23,8 +24,7 @@ export function FormDialog({
   onSubmit,
   onOpen,
   children,
-}: {
-  trigger: ReactNode;
+}: ({ trigger: ReactNode; onClose?: never } | { trigger?: never; onClose: () => void }) & {
   title: string;
   description?: ReactNode;
   submitLabel?: string;
@@ -34,7 +34,8 @@ export function FormDialog({
   onOpen?: () => void;
   children?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  // Menu actions mount the dialog directly after the menu has closed.
+  const [open, setOpen] = useState(!!onClose);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +44,7 @@ export function FormDialog({
     if (next) onOpen?.();
     setError(null);
     setOpen(next);
+    if (!next) onClose?.();
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -53,6 +55,7 @@ export function FormDialog({
       await onSubmit(new FormData(event.currentTarget));
       if (successMessage) toast.success(successMessage);
       setOpen(false);
+      onClose?.();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -62,7 +65,7 @@ export function FormDialog({
 
   return (
     <Dialog open={open} onOpenChange={change}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

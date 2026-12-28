@@ -1,19 +1,25 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getOnboardingBatch, listDepartments, listOnboardingBatches, listStaff, listUnits } from "./api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getActivationSummary, getOnboardingBatch, getUserActivationStatus, listDepartments, listOnboardingBatches, listPendingActivations, listStaff, listUnits, type StaffListParams } from "./api";
 
 export const staffKeys = {
   all: ["staff"] as const,
   departments: ["staff", "departments"] as const,
   units: ["staff", "units"] as const,
-  people: (skip: number, limit: number) => ["staff", "people", skip, limit] as const,
+  people: (params: StaffListParams) => ["staff", "people", params] as const,
   onboarding: ["staff", "onboarding"] as const,
+  pendingActivations: ["staff", "onboarding", "activations", "PENDING"] as const,
+  activationSummary: (batchId?: number) => ["staff", "onboarding", "activation-summary", batchId ?? null] as const,
+  activationStatus: (userId: number | null) => ["staff", "onboarding", "activation-status", userId] as const,
 };
 
 export const useDepartments = (enabled = true) => useQuery({ queryKey: staffKeys.departments, queryFn: listDepartments, enabled });
 export const useUnits = (enabled = true) => useQuery({ queryKey: staffKeys.units, queryFn: listUnits, enabled });
 
-export const useStaff = (skip: number, limit: number) =>
-  useQuery({ queryKey: staffKeys.people(skip, limit), queryFn: () => listStaff(skip, limit), placeholderData: keepPreviousData });
+export const useStaff = (params: StaffListParams) =>
+  useQuery({
+    queryKey: staffKeys.people(params),
+    queryFn: ({ signal }) => listStaff(params, signal),
+  });
 
 export const useOnboardingBatches = () =>
   useQuery({
@@ -24,6 +30,21 @@ export const useOnboardingBatches = () =>
 
 export const useOnboardingBatch = (id: number | null) =>
   useQuery({ queryKey: [...staffKeys.onboarding, id], queryFn: () => getOnboardingBatch(id!), enabled: id !== null });
+
+export const usePendingActivations = () =>
+  useQuery({ queryKey: staffKeys.pendingActivations, queryFn: () => listPendingActivations() });
+
+/** One account's activation state. Idle until `userId` is set. */
+export const useUserActivationStatus = (userId: number | null) =>
+  useQuery({
+    queryKey: staffKeys.activationStatus(userId),
+    queryFn: () => getUserActivationStatus(userId!),
+    enabled: userId !== null,
+  });
+
+/** Activation counts, for the whole organization or one onboarding batch. */
+export const useActivationSummary = (batchId?: number) =>
+  useQuery({ queryKey: staffKeys.activationSummary(batchId), queryFn: () => getActivationSummary(batchId) });
 
 export function useRefreshStaff() {
   const queryClient = useQueryClient();
