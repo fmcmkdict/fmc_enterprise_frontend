@@ -1,6 +1,6 @@
 import {
   // CalendarCheck,
-  CalendarDays,
+  // CalendarDays,
   // CalendarPlus,
   FileText,
   // Gauge,
@@ -30,18 +30,18 @@ export const selfServiceNav: NavItem[] = [
 
 /** Shared modules. The API enforces access when their pages or actions are used. */
 export const managementNav: NavItem[] = [
-  {
-    label: "Leave Management",
-    icon: CalendarDays,
-    children: [
-      { label: "Departmental Requests", to: "/leave/department" },
-      { label: "Recommendations", to: "/leave/recommendations" },
-      { label: "Approvals", to: "/leave/approvals" },
-      { label: "Leave Records", to: "/leave/records" },
-      { label: "Leave Types", to: "/leave/types" },
-      { label: "Holidays", to: "/leave/holidays" },
-    ],
-  },
+  // {
+  //   label: "Leave Management",
+  //   icon: CalendarDays,
+  //   children: [
+  //     { label: "Departmental Requests", to: "/leave/department" },
+  //     { label: "Recommendations", to: "/leave/recommendations" },
+  //     { label: "Approvals", to: "/leave/approvals" },
+  //     { label: "Leave Records", to: "/leave/records" },
+  //     { label: "Leave Types", to: "/leave/types" },
+  //     { label: "Holidays", to: "/leave/holidays" },
+  //   ],
+  // },
   {
     label: "Payroll",
     icon: FileText,
@@ -66,7 +66,7 @@ export const managementNav: NavItem[] = [
     children: [
       { label: "Roles", to: "/admin/roles" },
       { label: "Permissions", to: "/admin/permissions" },
-      { label: "Audit Log", to: "/admin/audit" },
+      // { label: "Audit Log", to: "/admin/audit" },
     ],
   },
 ];

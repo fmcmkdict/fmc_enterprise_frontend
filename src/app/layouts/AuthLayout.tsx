@@ -1,4 +1,4 @@
-import { CalendarCheck2, FileCheck2, Hospital, ShieldCheck } from "lucide-react";
+import { CalendarCheck2, FileCheck2, ShieldCheck } from "lucide-react";
 import { Outlet } from "react-router-dom";
 
 const highlights = [
@@ -28,17 +28,23 @@ export default function AuthLayout() {
           {/* Top brand lockup */}
           <div className="relative z-10 flex items-center justify-between p-8 xl:p-10">
             <div className="flex items-center gap-3.5">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white shadow-sm ring-1 ring-white/25 backdrop-blur-md">
-                <Hospital className="size-5" />
-              </span>
+              <img
+                src="/images/backgrounds/logo.jpeg"
+                alt=""
+                className="size-11 shrink-0 rounded-xl bg-white object-contain shadow-sm"
+              />
               <div className="leading-tight text-white">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold tracking-tight">ALIS</span>
+                  <span className="text-lg font-bold tracking-tight">
+                    Staff
+                  </span>
                   <span className="rounded-full bg-teal-400/20 px-2 py-0.5 text-[11px] font-medium text-teal-100 ring-1 ring-teal-300/30 backdrop-blur-sm">
                     e-Platform
                   </span>
                 </div>
-                <p className="text-xs text-white/80">Federal Medical Centre, Makurdi</p>
+                <p className="text-xs text-white/80">
+                  Federal Medical Centre, Makurdi
+                </p>
               </div>
             </div>
           </div>
@@ -47,10 +53,11 @@ export default function AuthLayout() {
           <div className="relative z-10 p-8 pt-16 xl:p-10 xl:pt-20">
             <div className="max-w-lg space-y-5">
               <h1 className="text-3xl font-semibold tracking-tight text-balance text-white xl:text-[2.25rem] xl:leading-[1.15]">
-                Seamless staff leave &amp; payslip management.
+                Empowering the people who care for our community.
               </h1>
               <p className="text-[15px] leading-relaxed text-white/80">
-                A secure self-service portal built for clinical, administrative, and management teams across Federal Medical Centre, Makurdi.
+                A secure self-service portal built for clinical, administrative,
+                and management teams across Federal Medical Centre, Makurdi.
               </p>
 
               <div className="flex flex-wrap gap-2.5 pt-2">
@@ -83,17 +90,23 @@ export default function AuthLayout() {
 
         {/* Mobile / tablet brand header */}
         <header className="relative z-10 flex items-center gap-3 lg:hidden">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#0f2438] text-white shadow-sm">
-            <Hospital className="size-5" />
-          </span>
+          <img
+            src="/images/backgrounds/logo.jpeg"
+            alt=""
+            className="size-10 shrink-0 rounded-xl bg-white object-contain shadow-sm"
+          />
           <div className="leading-tight">
             <div className="flex items-center gap-2">
-              <span className="text-base font-bold tracking-tight text-slate-900">ALIS</span>
+              <span className="text-base font-bold tracking-tight text-slate-900">
+                ALIS
+              </span>
               <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-medium text-teal-700 ring-1 ring-teal-200/80">
                 e-Platform
               </span>
             </div>
-            <p className="text-xs text-slate-500">Federal Medical Centre, Makurdi</p>
+            <p className="text-xs text-slate-500">
+              Federal Medical Centre, Makurdi
+            </p>
           </div>
         </header>
 
