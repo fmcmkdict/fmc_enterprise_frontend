@@ -400,6 +400,60 @@ describe("routing and access", () => {
     expect(screen.getByText("Page 1 of 2")).toBeTruthy();
   });
 
+  it("uploads an Excel file from Setup and shows the location import counts", async () => {
+    const mockApi = createMockApiAdapter(sessionStorage);
+    const uploads: FormData[] = [];
+    api.defaults.adapter = async (config) => {
+      if (config.method !== "post" || config.url !== "/api/v1/locations/upload") return mockApi(config);
+      uploads.push(config.data);
+      const data = {
+        states_created: 2, states_existing: 1, local_govts_created: 15,
+        local_govts_existing: 3, duplicate_rows: 4,
+      };
+      return { config, data, status: 200, statusText: "OK", headers: {} };
+    };
+
+    open("/dashboard/admin", "admin");
+    await userEvent.click(await screen.findByRole("button", { name: "Upload locations" }));
+    const input = screen.getByLabelText<HTMLInputElement>("Excel file");
+    const file = new File(["workbook"], "locations.xlsx");
+    await userEvent.upload(input, file);
+    fireEvent.submit(input.form!);
+    await heading("Location import complete");
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0].get("file")).toBe(file);
+    expect(screen.getByText("LGAs created").nextElementSibling?.textContent).toBe("15");
+    expect(screen.getByText("Duplicate rows skipped").nextElementSibling?.textContent).toBe("4");
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    await userEvent.click(screen.getByRole("button", { name: "Upload locations" }));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Upload" }).disabled).toBe(true);
+  });
+
+  it("blocks oversized location uploads locally and displays server row errors", async () => {
+    const mockApi = createMockApiAdapter(sessionStorage);
+    api.defaults.adapter = async (config) => {
+      if (config.url !== "/api/v1/locations/upload") return mockApi(config);
+      requests.push(config.url);
+      const data = { detail: [{ row: 3, field: "lga_name", error: "Name is too short" }] };
+      throw new AxiosError("Invalid row", undefined, config, null, {
+        config, data, status: 422, statusText: "Unprocessable Entity", headers: {},
+      });
+    };
+    open("/dashboard/admin", "admin");
+    await userEvent.click(await screen.findByRole("button", { name: "Upload locations" }));
+    const input = screen.getByLabelText<HTMLInputElement>("Excel file");
+    await userEvent.upload(input, new File([new Uint8Array(2 * 1024 * 1024 + 1)], "large.xlsx"));
+    fireEvent.submit(input.form!);
+    await screen.findByText("The file exceeds the 2 MB limit.");
+    expect(requests).toHaveLength(0);
+    await userEvent.upload(input, new File(["workbook"], "locations.xls"));
+    fireEvent.submit(input.form!);
+    await screen.findByText(/Row 3 \(lga_name\).*Name is too short/);
+    expect(requests).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("shows live setup totals in a four-column card grid", async () => {
     open("/dashboard/admin", "admin");
 

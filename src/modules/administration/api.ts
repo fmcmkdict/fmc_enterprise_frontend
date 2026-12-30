@@ -3,6 +3,27 @@ import type { Permission, Role, UserAccess } from "@/modules/auth/types";
 
 const RBAC = "/api/v1/rbac";
 
+export interface LocationImportResult {
+  states_created: number;
+  states_existing: number;
+  local_govts_created: number;
+  local_govts_existing: number;
+  duplicate_rows: number;
+}
+
+export async function uploadLocations(file: File) {
+  if (!/\.xlsx?$/i.test(file.name)) throw new Error("Choose an .xlsx or .xls file.");
+  if (!file.size) throw new Error("The selected file is empty.");
+  if (file.size > 2 * 1024 * 1024) throw new Error("The file exceeds the 2 MB limit.");
+
+  const form = new FormData();
+  form.append("file", file);
+  const { data } = await api.post<LocationImportResult>("/api/v1/locations/upload", form, {
+    timeout: 120_000,
+  });
+  return data;
+}
+
 /** Finds one user by IPPIS number, with their roles and flattened permissions. */
 export const searchUserByIppis = async (ippis_number: string) =>
   (await api.get<UserAccess>("/api/v1/users/search", { params: { ippis_number } })).data;
