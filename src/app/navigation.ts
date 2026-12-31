@@ -66,6 +66,7 @@ export const managementNav: NavItem[] = [
     children: [
       { label: "Roles", to: "/admin/roles" },
       { label: "Permissions", to: "/admin/permissions" },
+      { label: "Accounts", to: "/admin/accounts" },
       // { label: "Audit Log", to: "/admin/audit" },
     ],
   },
