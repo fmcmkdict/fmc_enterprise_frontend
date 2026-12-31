@@ -4,13 +4,16 @@ import {
   ChartBar,
   ClipboardCheck,
   Eye,
+  Hourglass,
   IdCard,
   KeyRound,
   LoaderCircle,
   Search,
   Upload,
+  UserCheck,
   UserPlus,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 import { workspaces } from "@/app/workspaces";
 import { DataTable, type Column } from "@/components/shared/DataTable";
@@ -156,14 +159,19 @@ function StaffDistribution() {
 
 function InsightCard({
   title,
+  icon: Icon,
   children,
 }: {
   title: string;
+  icon: LucideIcon;
   children: ReactNode;
 }) {
   return (
     <Card className="min-h-40 min-w-0 gap-3 p-4 @3xl:min-h-72">
-      <h2 className="text-base font-medium tracking-tight">{title}</h2>
+      <h2 className="flex items-center gap-2 text-base font-medium tracking-tight">
+        <Icon className="text-primary size-4" aria-hidden="true" />
+        {title}
+      </h2>
       {children}
     </Card>
   );
@@ -255,7 +263,7 @@ function OnboardingInsights() {
   ];
 
   return (
-    <InsightCard title="Pending activations">
+    <InsightCard title="Pending activations" icon={Hourglass}>
       <QueryState
         query={query}
         isEmpty={(page) => page.items.length === 0}
@@ -325,7 +333,7 @@ function StaffInsights() {
   const query = useActivationSummary();
 
   return (
-    <InsightCard title="Account activation metrics">
+    <InsightCard title="Account activation metrics" icon={UserCheck}>
       <QueryState query={query}>
         {(summary) => (
           <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -574,8 +582,8 @@ export function HrDashboard() {
       <StaffDistribution />
 
       <div className="grid gap-2 @3xl:grid-cols-[2fr_1fr]">
-        <StaffInsights />
         <OnboardingInsights />
+        <StaffInsights />
       </div>
     </div>
   );
