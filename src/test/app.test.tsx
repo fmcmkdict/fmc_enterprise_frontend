@@ -185,7 +185,7 @@ describe("routing and access", () => {
     expect(await screen.findByText(section)).toBeTruthy();
   });
 
-  it("shows pending account activations in HR onboarding insights", async () => {
+  it("shows pending account activations on the Accounts page", async () => {
     const mockApi = createMockApiAdapter(sessionStorage);
     api.defaults.adapter = async (config) => {
       const response = await mockApi(config);
@@ -217,7 +217,7 @@ describe("routing and access", () => {
       };
     };
 
-    open("/dashboard/hr", "hr");
+    open("/admin/accounts", "admin");
     expect(await screen.findByText("jdoe")).toBeTruthy();
     expect(screen.getByText("john@example.com")).toBeTruthy();
     expect(screen.getByText("Pending")).toBeTruthy();
@@ -230,9 +230,39 @@ describe("routing and access", () => {
     expect(await screen.findByText("Email token")).toBeTruthy();
   });
 
+  it("searches and pages through pending accounts", async () => {
+    const mockApi = createMockApiAdapter(sessionStorage);
+    const calls: Record<string, unknown>[] = [];
+    api.defaults.adapter = async (config) => {
+      const response = await mockApi(config);
+      if (config.url !== "/api/v1/onboarding/activations") return response;
+      calls.push(config.params);
+      const { skip, search } = config.params;
+      const username = search ? "match" : `user${skip}`;
+      return {
+        ...response,
+        data: {
+          total: search ? 1 : 11,
+          items: [{ user_id: skip + 1, username, email: null, activation_status: "PENDING" }],
+        },
+      };
+    };
+
+    open("/admin/accounts", "admin");
+    await screen.findByText("user0");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("user10");
+    expect(calls.at(-1)).toMatchObject({ status: "PENDING", skip: 10, limit: 10 });
+
+    // A new search starts again from the first page.
+    await userEvent.type(screen.getByLabelText("Search pending accounts"), "staff");
+    await screen.findByText("match");
+    expect(calls.at(-1)).toMatchObject({ search: "staff", status: "PENDING", skip: 0, limit: 10 });
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+  });
+
   it("registers a staff member from HR and displays a dismissible temporary password", async () => {
     open("/dashboard/hr", "hr");
-    await screen.findByText("No pending activations");
     await userEvent.click(await screen.findByRole("button", { name: "Register User" }));
     await userEvent.type(screen.getByLabelText("Surname"), "Okoro");
     await userEvent.type(screen.getByLabelText("First name"), "Jane");
@@ -240,7 +270,6 @@ describe("routing and access", () => {
     await userEvent.click(screen.getByRole("button", { name: "Register" }));
 
     expect(await screen.findByText("mock-only-password")).toBeTruthy();
-    expect(requests.filter((url) => url === "/api/v1/onboarding/activations")).toHaveLength(2);
     expect(screen.getByText("jokoro")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByText("mock-only-password")).toBeNull();

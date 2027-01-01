@@ -73,13 +73,16 @@ export const downloadTemplate = () => downloadFile(`${V1}/onboarding/template`, 
 export const bulkUpload = (form: FormData) => api.post(`${V1}/onboarding/bulk-upload`, form, { timeout: 5 * 60_000 });
 export const listOnboardingBatches = () => get<OnboardingBatch[]>(`${V1}/onboarding/batches`);
 export const getOnboardingBatch = (id: number) => get<OnboardingBatchDetail>(`${V1}/onboarding/batches/${id}`);
-/** Accounts still awaiting activation. The API answers with a page, not a bare list. */
-export const listPendingActivations = (skip = 0, limit = 50) =>
-  get<ActivationPage>(`${V1}/onboarding/activations`, { status: "PENDING", skip, limit });
+/** Accounts still awaiting activation. `search` matches name, username, email,
+ * IPPIS or file number; `total` counts every match, not just this page. */
+export const listPendingActivations = async ({ search, skip, limit }: StaffListParams, signal?: AbortSignal) =>
+  (await api.get<ActivationPage>(`${V1}/onboarding/activations`, {
+    params: { search: search || undefined, status: "PENDING", skip, limit },
+    signal,
+  })).data;
 /** One account's activation state, for the row-level "View" action. */
 export const getUserActivationStatus = (userId: number) =>
   get<ActivationRead>(`${V1}/onboarding/users/${userId}/activation-status`);
-export const resendActivation = (userId: number) => api.post(`${V1}/onboarding/users/${userId}/resend-activation`);
 /** Counts accounts in each activation state. Pass `batchId` to limit it to one
  * onboarding batch; omit it for the whole organization. */
 export const getActivationSummary = (batchId?: number) =>

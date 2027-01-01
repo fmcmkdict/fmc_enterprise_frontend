@@ -24,6 +24,17 @@ export async function uploadLocations(file: File) {
   return data;
 }
 
+export interface ActivationResend {
+  message: string;
+  user_id: number;
+  issued_at: string;
+  expires_at: string;
+}
+
+/** Emails a new activation link and invalidates the previous one. */
+export const resendActivation = async (user_id: number) =>
+  (await api.post<ActivationResend>(`/api/v1/onboarding/users/${user_id}/resend-activation`)).data;
+
 /** Finds one user by IPPIS number, with their roles and flattened permissions. */
 export const searchUserByIppis = async (ippis_number: string) =>
   (await api.get<UserAccess>("/api/v1/users/search", { params: { ippis_number } })).data;
