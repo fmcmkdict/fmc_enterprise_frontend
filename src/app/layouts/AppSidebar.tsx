@@ -2,7 +2,6 @@ import {
   ChevronRight,
   ChevronsUpDown,
   LogOut,
-  UserRound,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -234,11 +233,6 @@ export function AppSidebar() {
                 align="start"
                 className="min-w-52"
               >
-                <DropdownMenuItem asChild>
-                  <Link to="/profile">
-                    <UserRound /> My Profile
-                  </Link>
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={logout}>
                   <LogOut /> Log out
                 </DropdownMenuItem>
