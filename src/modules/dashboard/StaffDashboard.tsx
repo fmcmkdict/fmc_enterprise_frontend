@@ -5,8 +5,6 @@ import {
   Bell,
   Building2,
   Check,
-  ChevronLeft,
-  ChevronRight,
   FileText,
   CalendarDays,
   Fingerprint,
@@ -28,7 +26,6 @@ import {
   formatDate,
   formatSize,
   fullName,
-  monthName,
   periodLabel,
   titleCase,
 } from "@/lib/format";
@@ -205,7 +202,7 @@ function PayslipHistory({ slips, empty }: { slips: Payslip[]; empty: string }) {
   );
 }
 
-function StaffProfile({ user, slips }: { user: AuthUser; slips: Payslip[] }) {
+function StaffProfile({ user }: { user: AuthUser }) {
   const initials = [user.first_name, user.sur_name]
     .map((s) => s?.trim()[0])
     .join("");
@@ -285,63 +282,7 @@ function StaffProfile({ user, slips }: { user: AuthUser; slips: Payslip[] }) {
           ))}
         </dl>
       </section>
-      <PayrollTimeline slips={slips} />
     </aside>
-  );
-}
-
-function PayrollTimeline({ slips }: { slips: Payslip[] }) {
-  const [year, setYear] = useState(() => new Date().getFullYear());
-  const counts = Array.from(
-    { length: 12 },
-    (_, i) =>
-      slips.filter((p) => p.payroll_year === year && p.payroll_month === i + 1)
-        .length,
-  );
-  const max = Math.max(1, ...counts);
-  return (
-    <section className="border-foreground/10 border-t pt-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Payslips</h3>
-        <div className="flex items-center gap-1 tabular-nums">
-          <button
-            aria-label="Previous year"
-            className="p-1"
-            onClick={() => setYear(year - 1)}
-          >
-            <ChevronLeft className="size-4" />
-          </button>
-          {year}
-          <button
-            aria-label="Next year"
-            className="p-1"
-            onClick={() => setYear(year + 1)}
-          >
-            <ChevronRight className="size-4" />
-          </button>
-        </div>
-      </div>
-      <ol className="mt-3 flex justify-between">
-        {counts.map((count, i) => (
-          <li
-            key={i}
-            title={`${monthName(i + 1)}: ${count}`}
-            className="flex flex-col items-center gap-2 text-[10px]"
-          >
-            <span className="flex h-10 items-center">
-              <span
-                className={`w-1 rounded-full ${count ? "bg-foreground" : "bg-foreground/20"}`}
-                style={{ height: count ? `${(count / max) * 100}%` : 4 }}
-              />
-            </span>
-            <span aria-hidden="true">{monthName(i + 1)[0]}</span>
-            <span className="sr-only">
-              {monthName(i + 1)} {count}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 
@@ -444,7 +385,7 @@ export function StaffDashboard() {
             )}
           </QueryState>
         </div>
-        <StaffProfile user={user} slips={slips} />
+        <StaffProfile user={user} />
       </div>
     </div>
   );
