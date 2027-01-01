@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import {
+  Briefcase,
+  LayoutGrid,
+  ShieldCheck,
+  UserRound,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -14,8 +21,44 @@ import {
 import { formatDate, fullName, titleCase } from "@/lib/format";
 import type { AuthUser } from "@/modules/auth/types";
 
-const headingClass =
-  "text-muted-foreground mb-1 text-xs font-medium tracking-wider uppercase";
+function Section({
+  title,
+  icon: Icon,
+  tint,
+  count,
+  order,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  tint: string;
+  count?: number;
+  /** Position in the drawer; sections fade in one after another. */
+  order: number;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className="bg-card motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 fill-mode-backwards rounded-2xl p-3.5 duration-500"
+      style={{ animationDelay: `${order * 70}ms` }}
+    >
+      <div className="mb-2.5 flex items-center gap-2">
+        <span
+          className={`${tint} grid size-7 place-items-center rounded-full text-zinc-900`}
+        >
+          <Icon aria-hidden="true" className="size-3.5" />
+        </span>
+        <h3 className="text-xs font-semibold">{title}</h3>
+        {count !== undefined && (
+          <span className="text-muted-foreground ml-auto tabular-nums">
+            {count}
+          </span>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 /** Everything the signed-in user's own record holds, in a right-hand drawer. */
 export function StaffDetailsDrawer({
@@ -38,6 +81,8 @@ export function StaffDetailsDrawer({
   const sections = [
     {
       title: "Personal",
+      icon: UserRound,
+      tint: "bg-[#f9d778]",
       rows: [
         ["Surname", user.sur_name],
         ["First name", user.first_name],
@@ -49,6 +94,8 @@ export function StaffDetailsDrawer({
     },
     {
       title: "Employment",
+      icon: Briefcase,
+      tint: "bg-[#cddfec]",
       rows: [
         ["IPPIS number", user.ippis_number],
         ["File number", user.file_number],
@@ -62,83 +109,140 @@ export function StaffDetailsDrawer({
     },
     {
       title: "Account",
+      icon: UsersRound,
+      tint: "bg-[#e6d6eb]",
       rows: [
         ["Username", user.username],
-        ["Status", user.is_active ? "Active" : "Inactive"],
-        ["Roles", user.role_names.map(titleCase).join(", ")],
         ["Account created", formatDate(user.created_at)],
       ],
     },
   ];
 
+  const name = fullName(user).trim() || user.username;
+  const initials = [user.first_name, user.sur_name]
+    .map((part) => part?.trim()[0])
+    .join("");
+
   return (
     <Drawer direction="right">
       <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-      <DrawerContent>
-        <DrawerHeader className="flex-row items-start justify-between gap-3 border-b">
-          <div className="min-w-0 text-left">
-            <DrawerTitle className="wrap-anywhere">
-              {fullName(user).trim() || user.username}
-            </DrawerTitle>
-            <DrawerDescription>Your staff record.</DrawerDescription>
-          </div>
+      <DrawerContent className="overflow-hidden bg-[#f6f6f7] text-xs data-[vaul-drawer-direction=right]:w-[92%] data-[vaul-drawer-direction=right]:rounded-l-3xl data-[vaul-drawer-direction=right]:border-l-0 data-[vaul-drawer-direction=right]:sm:max-w-md dark:bg-zinc-950">
+        <DrawerHeader className="relative items-center gap-1 bg-gradient-to-br from-[#e6d6eb] via-[#dbe0ee] to-[#cddfec] px-4 py-5 text-center text-zinc-900 md:text-center">
           <DrawerClose asChild>
-            <Button variant="ghost" size="icon" aria-label="Close">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Close"
+              className="absolute top-3 right-3 size-8 rounded-full bg-white/60 hover:bg-white hover:text-zinc-900"
+            >
               <X />
             </Button>
           </DrawerClose>
+          <div
+            aria-hidden="true"
+            className="mb-1.5 grid size-16 place-items-center rounded-full bg-white text-xl font-medium uppercase shadow-sm ring-4 ring-white/50"
+          >
+            {initials || user.username[0]}
+          </div>
+          <DrawerTitle className="text-sm text-zinc-900 wrap-anywhere">
+            {name}
+          </DrawerTitle>
+          <DrawerDescription className="sr-only">
+            Your staff record.
+          </DrawerDescription>
+          <p className="text-zinc-600 wrap-anywhere">
+            {user.designation || `@${user.username}`}
+          </p>
+          <ul className="mt-2 flex flex-wrap justify-center gap-1.5 text-[10px] font-medium">
+            <li className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1">
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${user.is_active ? "bg-emerald-500" : "bg-zinc-400"}`}
+              />
+              {user.is_active ? "Active" : "Inactive"}
+            </li>
+            {user.role_names.map((role) => (
+              <li key={role} className="rounded-full bg-white/60 px-2.5 py-1">
+                {titleCase(role)}
+              </li>
+            ))}
+          </ul>
         </DrawerHeader>
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 text-sm">
-          {sections.map(({ title, rows }) => (
-            <section key={title}>
-              <h3 className={headingClass}>{title}</h3>
-              <dl className="divide-y">
+
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto scroll-smooth p-3">
+          {sections.map(({ title, icon, tint, rows }, i) => (
+            <Section key={title} title={title} icon={icon} tint={tint} order={i}>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
                 {rows.map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-4 py-2">
-                    <dt className="text-muted-foreground shrink-0">{label}</dt>
-                    <dd className="min-w-0 text-right font-medium wrap-anywhere">
+                  <div
+                    key={label}
+                    // Long addresses get the full row.
+                    className={`min-w-0 ${label === "Email" ? "col-span-2" : ""}`}
+                  >
+                    <dt className="text-muted-foreground text-[10px]">
+                      {label}
+                    </dt>
+                    <dd className="font-medium wrap-anywhere">
                       {value || "—"}
                     </dd>
                   </div>
                 ))}
               </dl>
-            </section>
+            </Section>
           ))}
 
-          <section>
-            <h3 className={headingClass}>Workspaces</h3>
+          <Section
+            title="Workspaces"
+            icon={LayoutGrid}
+            tint="bg-[#cfe8dc]"
+            count={workspaces.length}
+            order={sections.length}
+          >
             {workspaces.length === 0 && <p>—</p>}
-            <ul className="divide-y">
+            <ul className="grid grid-cols-2 gap-2">
               {workspaces.map((workspace) => (
-                <li key={workspace.slug} className="py-2">
+                <li
+                  key={workspace.slug}
+                  className="bg-muted/60 hover:bg-muted rounded-xl p-2.5 transition-colors"
+                >
                   <p className="font-medium">{workspace.name}</p>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-muted-foreground mt-0.5 text-[10px] leading-snug">
                     {workspace.description}
                   </p>
                 </li>
               ))}
             </ul>
-          </section>
+          </Section>
 
-          <section>
-            <h3 className={headingClass}>Permissions available</h3>
+          <Section
+            title="Permissions available"
+            icon={ShieldCheck}
+            tint="bg-[#f6d3cc]"
+            count={user.permission_names.length}
+            order={sections.length + 1}
+          >
             {user.is_superuser && (
-              <Badge variant="secondary" className="my-1">
+              <p className="mb-2 rounded-xl bg-[#e6d6eb] px-2.5 py-2 font-medium text-zinc-900">
                 Superuser: full access
-              </Badge>
+              </p>
             )}
             {user.permission_names.length === 0 && !user.is_superuser && <p>—</p>}
-            <ul className="divide-y">
-              {user.permission_names.map((name) => (
-                <li key={name} className="py-2 wrap-anywhere">
-                  <p className="font-medium">{name}</p>
-                  <p className="text-muted-foreground text-xs">
-                    {descriptions.get(name)}
+            <ul className="space-y-1">
+              {user.permission_names.map((permission) => (
+                <li
+                  key={permission}
+                  className="hover:bg-muted/60 rounded-lg px-2 py-1.5 wrap-anywhere transition-colors"
+                >
+                  <p className="font-mono text-[11px] font-medium">
+                    {permission}
+                  </p>
+                  <p className="text-muted-foreground text-[10px]">
+                    {descriptions.get(permission)}
                   </p>
                 </li>
               ))}
             </ul>
-          </section>
+          </Section>
         </div>
       </DrawerContent>
     </Drawer>
