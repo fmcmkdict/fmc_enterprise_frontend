@@ -287,6 +287,19 @@ describe("routing and access", () => {
     expect(router.state.location.pathname).toBe("/dashboard/staff");
   });
 
+  it("shows more staff details in a drawer from the profile icon", async () => {
+    open("/dashboard/staff", "staff");
+    await userEvent.click(await screen.findByRole("button", { name: "View profile" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.getByText("Your staff record.")).toBeTruthy();
+    for (const name of ["Employment", "Workspaces", "Permissions available"]) {
+      expect(screen.getByRole("heading", { name })).toBeTruthy();
+    }
+    for (const label of ["Sex", "Date of birth", "File number", "Date of confirmation"]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+  });
+
   it("registers a staff member from HR and displays a dismissible temporary password", async () => {
     open("/dashboard/hr", "hr");
     await userEvent.click(await screen.findByRole("button", { name: "Register User" }));
