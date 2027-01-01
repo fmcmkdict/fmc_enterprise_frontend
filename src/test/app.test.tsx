@@ -261,6 +261,32 @@ describe("routing and access", () => {
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
 
+  it("changes the password in a dialog without leaving the Staff Dashboard", async () => {
+    const mockApi = createMockApiAdapter(sessionStorage);
+    const bodies: unknown[] = [];
+    api.defaults.adapter = async (config) => {
+      if (config.url !== "/api/v1/auth/change-password") return mockApi(config);
+      bodies.push(JSON.parse(config.data));
+      return { data: {}, status: 200, statusText: "OK", headers: {}, config };
+    };
+
+    const router = open("/dashboard/staff", "staff");
+    await userEvent.click(await screen.findByRole("button", { name: "Change password" }));
+    await userEvent.type(screen.getByLabelText("Current password"), "old-password");
+    await userEvent.type(screen.getByLabelText("New password"), "new-password");
+    await userEvent.type(screen.getByLabelText("Confirm new password"), "different-password");
+    await userEvent.click(screen.getByRole("button", { name: "Update password" }));
+    expect(await screen.findByText("The two passwords do not match.")).toBeTruthy();
+    expect(bodies).toHaveLength(0);
+
+    await userEvent.clear(screen.getByLabelText("Confirm new password"));
+    await userEvent.type(screen.getByLabelText("Confirm new password"), "new-password");
+    await userEvent.click(screen.getByRole("button", { name: "Update password" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(bodies).toEqual([{ current_password: "old-password", new_password: "new-password" }]);
+    expect(router.state.location.pathname).toBe("/dashboard/staff");
+  });
+
   it("registers a staff member from HR and displays a dismissible temporary password", async () => {
     open("/dashboard/hr", "hr");
     await userEvent.click(await screen.findByRole("button", { name: "Register User" }));

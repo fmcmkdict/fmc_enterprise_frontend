@@ -10,7 +10,7 @@ import { activateAccount, changePassword } from "../api";
 import { HOME_PATH } from "../returnPath";
 import { useLogout } from "../useAuth";
 
-function PasswordInput({
+export function PasswordInput({
   icon: Icon = LockKeyhole,
   disabled,
   ...props
