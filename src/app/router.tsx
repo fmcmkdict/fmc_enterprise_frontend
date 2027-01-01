@@ -28,6 +28,7 @@ const Units = lazy(() => import("@/modules/staff/pages/Units"));
 const Roles = lazy(() => import("@/modules/administration/pages/Roles"));
 const Permissions = lazy(() => import("@/modules/administration/pages/Permissions"));
 const AuditLog = lazy(() => import("@/modules/administration/pages/AuditLog"));
+const Accounts = lazy(() => import("@/modules/administration/pages/Accounts"));
 
 function page(path: string, crumb: string, Component: ComponentType): RouteObject {
   return { path, handle: { crumb } satisfies RouteHandle, element: <Component /> };
@@ -98,6 +99,7 @@ export const routes: RouteObject[] = [
               page("/staff/units", "Units", Units),
               page("/admin/roles", "Roles", Roles),
               page("/admin/permissions", "Permissions", Permissions),
+              page("/admin/accounts", "Accounts", Accounts),
               page("/admin/audit", "Audit Log", AuditLog),
 
               // Old bookmarks.

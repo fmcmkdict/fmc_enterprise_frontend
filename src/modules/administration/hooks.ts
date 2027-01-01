@@ -1,6 +1,7 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authKeys } from "@/modules/auth/useAuth";
-import { listPermissions, listRoles, searchUserByIppis } from "./api";
+import { staffKeys } from "@/modules/staff/hooks";
+import { listPermissions, listRoles, resendActivation, searchUserByIppis } from "./api";
 
 export const adminKeys = {
   all: ["admin"] as const,
@@ -25,6 +26,15 @@ export const useUserSearch = (ippis: string) =>
     retry: false,
     staleTime: 0,
   });
+
+export function useResendActivation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: resendActivation,
+    // Also on failure: the API may have issued the new link before erroring.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: staffKeys.onboarding }),
+  });
+}
 
 export function useRefreshAccess() {
   const queryClient = useQueryClient();

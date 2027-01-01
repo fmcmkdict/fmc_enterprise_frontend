@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getActivationSummary, getOnboardingBatch, getUserActivationStatus, listDepartments, listOnboardingBatches, listPendingActivations, listStaff, listUnits, type StaffListParams } from "./api";
 
 export const staffKeys = {
@@ -31,8 +31,13 @@ export const useOnboardingBatches = () =>
 export const useOnboardingBatch = (id: number | null) =>
   useQuery({ queryKey: [...staffKeys.onboarding, id], queryFn: () => getOnboardingBatch(id!), enabled: id !== null });
 
-export const usePendingActivations = () =>
-  useQuery({ queryKey: staffKeys.pendingActivations, queryFn: () => listPendingActivations() });
+export const usePendingActivations = (params: StaffListParams) =>
+  useQuery({
+    queryKey: [...staffKeys.pendingActivations, params],
+    queryFn: ({ signal }) => listPendingActivations(params, signal),
+    // Keeps the table on screen while the next page or search loads.
+    placeholderData: keepPreviousData,
+  });
 
 /** One account's activation state. Idle until `userId` is set. */
 export const useUserActivationStatus = (userId: number | null) =>
