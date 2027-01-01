@@ -6,7 +6,6 @@ import {
   // Gauge,
   ReceiptText,
   ShieldCheck,
-  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -25,7 +24,6 @@ export const selfServiceNav: NavItem[] = [
   // { label: "Apply for Leave", to: "/leave/apply", icon: CalendarPlus },
   // { label: "Leave Balance", to: "/leave/balance", icon: Gauge },
   { label: "My Payslips", to: "/payslips", icon: ReceiptText },
-  { label: "My Profile", to: "/profile", icon: UserRound },
 ];
 
 /** Shared modules. The API enforces access when their pages or actions are used. */

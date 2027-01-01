@@ -9,7 +9,6 @@ import { workspaces } from "./workspaces";
 
 // Pages load on demand.
 const DashboardPage = lazy(() => import("@/modules/dashboard/DashboardPage"));
-const Profile = lazy(() => import("@/modules/auth/pages/Profile"));
 const MyPayslips = lazy(() => import("@/modules/payslips/pages/MyPayslips"));
 const MyPayslipDetail = lazy(() => import("@/modules/payslips/pages/MyPayslips").then((m) => ({ default: m.MyPayslipDetail })));
 const AllPayslips = lazy(() => import("@/modules/payslips/pages/AllPayslips"));
@@ -69,7 +68,6 @@ export const routes: RouteObject[] = [
               ...dashboardRoutes,
 
               // Self-service: any signed-in user.
-              page("/profile", "My Profile", Profile),
               page("/payslips", "My Payslips", MyPayslips),
               page("/payslips/:payslipId", "Payslip", MyPayslipDetail),
               page("/leave", "My Leave", MyLeave),
