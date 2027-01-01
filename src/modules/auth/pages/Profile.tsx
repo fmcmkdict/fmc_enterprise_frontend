@@ -1,9 +1,9 @@
-import { Link } from "react-router-dom";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { fullName, titleCase } from "@/lib/format";
 import { useUser } from "../useAuth";
+import { ChangePasswordDialog } from "../ChangePasswordDialog";
 
 export default function Profile() {
   const { user } = useUser();
@@ -20,7 +20,7 @@ export default function Profile() {
   ];
   return (
     <>
-      <PageHeader title="My Profile" actions={<Button asChild variant="outline"><Link to="/change-password">Change password</Link></Button>} />
+      <PageHeader title="My Profile" actions={<ChangePasswordDialog trigger={<Button variant="outline">Change password</Button>} />} />
       <Card className="max-w-2xl">
         <CardContent>
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
