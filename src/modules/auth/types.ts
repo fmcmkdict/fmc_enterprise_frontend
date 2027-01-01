@@ -36,10 +36,18 @@ export interface UserAccess extends StaffUser {
   permission_names: string[];
 }
 
-/** `GET /api/v1/users/me`. Optional fields are proposed additions. */
+/** `GET /api/v1/users/me` (`UserMeRead` in the API). */
 export interface AuthUser extends StaffUser, Principal {
-  department?: { id: number; name: string } | null;
-  unit?: { id: number; name: string } | null;
   ippis_number?: string | null;
+  sex?: string | null;
+  file_number?: string | null;
   designation?: string | null;
+  educational_qualification?: string | null;
+  date_of_birth?: string | null;
+  date_of_first_appointment?: string | null;
+  date_of_confirmation?: string | null;
+  department_id?: number | null;
+  department_name?: string | null;
+  unit_id?: number | null;
+  unit_name?: string | null;
 }

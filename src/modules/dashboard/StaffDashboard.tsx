@@ -36,6 +36,7 @@ import { useMyPayslipHistory } from "@/modules/payslips/hooks";
 import type { Payslip } from "@/modules/payslips/types";
 import { DashboardSearchInput } from "./DashboardSearchInput";
 import { DeliveryOverview } from "./DeliveryOverview";
+import { StaffDetailsDrawer } from "./StaffDetailsDrawer";
 
 function currentGreeting() {
   const hour = new Date().getHours();
@@ -207,8 +208,8 @@ function StaffProfile({ user }: { user: AuthUser }) {
     .map((s) => s?.trim()[0])
     .join("");
   const details = [
-    { label: "Department", value: user.department?.name, icon: Building2 },
-    { label: "Unit", value: user.unit?.name, icon: Layers },
+    { label: "Department", value: user.department_name, icon: Building2 },
+    { label: "Unit", value: user.unit_name, icon: Layers },
     { label: "IPPIS number", value: user.ippis_number, icon: Fingerprint },
     { label: "Email", value: user.email, icon: Mail },
     { label: "Username", value: user.username, icon: UserRound },
@@ -243,14 +244,19 @@ function StaffProfile({ user }: { user: AuthUser }) {
           {user.designation || `@${user.username}`}
         </p>
         <div className="mt-4 flex justify-center gap-2 text-zinc-900 [&>*]:grid [&>*]:h-8 [&>*]:w-12 [&>*]:cursor-pointer [&>*]:place-items-center [&>*]:rounded-full [&>*:hover]:brightness-95">
-          <Link
-            to="/profile"
-            aria-label="View profile"
-            title="View profile"
-            className="bg-[#f9d778]"
-          >
-            <UserRound className="size-4" />
-          </Link>
+          <StaffDetailsDrawer
+            user={user}
+            trigger={
+              <button
+                type="button"
+                aria-label="View profile"
+                title="View profile"
+                className="bg-[#f9d778]"
+              >
+                <UserRound className="size-4" />
+              </button>
+            }
+          />
           <ChangePasswordDialog
             trigger={
               <button

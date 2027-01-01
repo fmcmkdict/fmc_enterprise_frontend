@@ -14,8 +14,8 @@ export default function Profile() {
     ["Email", user.email ?? "—"],
     ["IPPIS number", user.ippis_number ?? "—"],
     ["Designation", user.designation ?? "—"],
-    ["Department", user.department?.name ?? "—"],
-    ["Unit", user.unit?.name ?? "—"],
+    ["Department", user.department_name ?? "—"],
+    ["Unit", user.unit_name ?? "—"],
     ["Roles", user.role_names.map(titleCase).join(", ")],
   ];
   return (

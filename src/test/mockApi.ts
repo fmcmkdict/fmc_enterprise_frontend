@@ -38,8 +38,10 @@ const person = (
   role_names: roles.map(([name]) => name),
   permission_names: roles.flatMap(([, p]) => p),
   workspaces,
-  department: { id: 1, name: "Nursing Services" },
-  unit: { id: 1, name: "Accident and Emergency" },
+  department_id: 1,
+  department_name: "Nursing Services",
+  unit_id: 1,
+  unit_name: "Accident and Emergency",
   ippis_number: `1000${id}`,
   designation: "Officer",
 });
