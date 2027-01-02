@@ -9,7 +9,11 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { DataTable, Pagination, type Column } from "@/components/shared/DataTable";
+import {
+  DataTable,
+  Pagination,
+  type Column,
+} from "@/components/shared/DataTable";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { QueryState } from "@/components/shared/States";
@@ -45,7 +49,7 @@ import {
 } from "@/modules/staff/hooks";
 import { useResendActivation } from "../hooks";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
 type StatusFilter = ActivationStatus | "ALL";
 
@@ -106,11 +110,17 @@ function ActivationStatusDialog({
                 [
                   ["Username", account.username],
                   ["Email", account.email ?? "—"],
-                  ["Status", <StatusBadge status={account.activation_status} />],
+                  [
+                    "Status",
+                    <StatusBadge status={account.activation_status} />,
+                  ],
                   ["Method", titleCase(account.activation_method)],
                   ["Account active", account.is_active ? "Yes" : "No"],
                   ["Valid link", account.has_valid_token ? "Yes" : "No"],
-                  ["Must change password", account.must_change_password ? "Yes" : "No"],
+                  [
+                    "Must change password",
+                    account.must_change_password ? "Yes" : "No",
+                  ],
                   ["Onboarding batch", account.batch_id ?? "—"],
                   ["Issued", formatDate(account.activation_issued_at)],
                   ["Sent", formatDate(account.activation_sent_at)],
@@ -242,7 +252,11 @@ function OnboardingInsights() {
           <Select
             value={status}
             onValueChange={(next) =>
-              setList((list) => ({ ...list, status: next as StatusFilter, page: 1 }))
+              setList((list) => ({
+                ...list,
+                status: next as StatusFilter,
+                page: 1,
+              }))
             }
           >
             <SelectTrigger
@@ -439,7 +453,10 @@ function StaffInsights() {
               )}
 
               <div className="space-y-2">
-                <div aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+                <div
+                  aria-hidden="true"
+                  className="flex h-3 gap-0.5 overflow-hidden rounded-full"
+                >
                   {groups.map(({ label, color, value }) =>
                     value > 0 ? (
                       <span
@@ -454,7 +471,10 @@ function StaffInsights() {
                 <ul className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
                   {groups.map(({ label, color }) => (
                     <li key={label} className="flex items-center gap-1.5">
-                      <span aria-hidden="true" className={`${color} size-2 rounded-full`} />
+                      <span
+                        aria-hidden="true"
+                        className={`${color} size-2 rounded-full`}
+                      />
                       {label}
                     </li>
                   ))}
@@ -479,8 +499,8 @@ function StaffInsights() {
               <p className="text-muted-foreground rounded-xl bg-[#f6f6f7] px-3 py-2.5 wrap-anywhere dark:bg-zinc-950">
                 {summary.email_activation_required.toLocaleString("en-NG")} need
                 email activation ·{" "}
-                {summary.valid_outstanding_tokens.toLocaleString("en-NG")} usable
-                invitation link
+                {summary.valid_outstanding_tokens.toLocaleString("en-NG")}{" "}
+                usable invitation link
                 {summary.valid_outstanding_tokens === 1 ? "" : "s"}
               </p>
             </div>
