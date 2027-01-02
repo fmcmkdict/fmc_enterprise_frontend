@@ -23,17 +23,31 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatDate, titleCase } from "@/lib/format";
 import { DashboardSearchInput } from "@/modules/dashboard/DashboardSearchInput";
-import type { ActivationRead, ActivationSummary } from "@/modules/staff/api";
 import {
+  ACTIVATION_STATUSES,
+  type ActivationRead,
+  type ActivationStatus,
+  type ActivationSummary,
+} from "@/modules/staff/api";
+import {
+  useActivations,
   useActivationSummary,
-  usePendingActivations,
   useUserActivationStatus,
 } from "@/modules/staff/hooks";
 import { useResendActivation } from "../hooks";
 
 const PAGE_SIZE = 10;
+
+type StatusFilter = ActivationStatus | "ALL";
 
 const surface = "min-w-0 rounded-2xl border-0 shadow-none";
 
@@ -119,9 +133,14 @@ function ActivationStatusDialog({
 
 function OnboardingInsights() {
   const [term, setTerm] = useState("");
-  const [{ search, page }, setList] = useState({ search: "", page: 1 });
-  const query = usePendingActivations({
+  const [{ search, status, page }, setList] = useState<{
+    search: string;
+    status: StatusFilter;
+    page: number;
+  }>({ search: "", status: "PENDING", page: 1 });
+  const query = useActivations({
     search,
+    status: status === "ALL" ? undefined : status,
     skip: (page - 1) * PAGE_SIZE,
     limit: PAGE_SIZE,
   });
@@ -132,7 +151,7 @@ function OnboardingInsights() {
     const next = term.trim();
     if (next === search) return;
     const timer = window.setTimeout(
-      () => setList({ search: next, page: 1 }),
+      () => setList((list) => ({ ...list, search: next, page: 1 })),
       next ? 300 : 0,
     );
     return () => window.clearTimeout(timer);
@@ -188,7 +207,12 @@ function OnboardingInsights() {
                 size="sm"
                 className="h-7 gap-1 text-xs has-[>svg]:px-2"
                 aria-label={`Resend activation to ${row.username}`}
-                disabled={!row.email || resend.isPending}
+                // The API only re-sends links for unactivated email invitations.
+                disabled={
+                  !row.email ||
+                  !["PENDING", "EXPIRED"].includes(row.activation_status) ||
+                  resend.isPending
+                }
               >
                 {resend.isPending && resend.variables === row.user_id ? (
                   <LoaderCircle className="size-3.5 motion-safe:animate-spin" />
@@ -211,32 +235,64 @@ function OnboardingInsights() {
 
   return (
     <InsightCard
-      title="Pending activations"
+      title="Account activations"
       icon={Hourglass}
       action={
-        <form
-          role="search"
-          className="max-w-full"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setList({ search: term.trim(), page: 1 });
-          }}
-        >
-          <DashboardSearchInput
-            aria-label="Search pending accounts"
-            placeholder="Search accounts"
-            className="w-56 max-w-full bg-[#f6f6f7] dark:bg-zinc-950"
-            maxLength={100}
-            value={term}
-            onChange={(event) => setTerm(event.target.value)}
-          />
-        </form>
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <Select
+            value={status}
+            onValueChange={(next) =>
+              setList((list) => ({ ...list, status: next as StatusFilter, page: 1 }))
+            }
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label="Filter by status"
+              className="rounded-full border-0 bg-[#f6f6f7] text-xs shadow-none dark:bg-zinc-950"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL" className="text-xs">
+                All statuses
+              </SelectItem>
+              {ACTIVATION_STATUSES.map((value) => (
+                <SelectItem key={value} value={value} className="text-xs">
+                  {titleCase(value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <form
+            role="search"
+            className="max-w-full"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setList((list) => ({ ...list, search: term.trim(), page: 1 }));
+            }}
+          >
+            <DashboardSearchInput
+              aria-label="Search accounts"
+              placeholder="Search accounts"
+              className="w-56 max-w-full bg-[#f6f6f7] dark:bg-zinc-950"
+              maxLength={100}
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+            />
+          </form>
+        </div>
       }
     >
       <QueryState
         query={query}
         isEmpty={(data) => data.total === 0}
-        empty={search ? "No matching accounts" : "No pending activations"}
+        empty={
+          search
+            ? "No matching accounts"
+            : status === "PENDING"
+              ? "No pending activations"
+              : "No accounts to show"
+        }
       >
         {(data) => (
           <div
@@ -252,13 +308,19 @@ function OnboardingInsights() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p role="status" className="text-muted-foreground">
                 {data.total.toLocaleString("en-NG")}{" "}
-                {search ? "matching" : "awaiting activation"}
+                {search
+                  ? "matching"
+                  : status === "PENDING"
+                    ? "awaiting activation"
+                    : data.total === 1
+                      ? "account"
+                      : "accounts"}
               </p>
               <Pagination
                 page={page}
                 pageSize={PAGE_SIZE}
                 total={data.total}
-                onChange={(next) => setList({ search, page: next })}
+                onChange={(next) => setList({ search, status, page: next })}
               />
             </div>
           </div>

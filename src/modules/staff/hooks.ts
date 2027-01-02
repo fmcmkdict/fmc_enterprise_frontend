@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getActivationSummary, getOnboardingBatch, getUserActivationStatus, listDepartments, listOnboardingBatches, listPendingActivations, listStaff, listUnits, type StaffListParams } from "./api";
+import { getActivationSummary, getOnboardingBatch, getUserActivationStatus, listDepartments, listOnboardingBatches, listActivations, listStaff, listUnits, type ActivationListParams, type StaffListParams } from "./api";
 
 export const staffKeys = {
   all: ["staff"] as const,
@@ -7,7 +7,7 @@ export const staffKeys = {
   units: ["staff", "units"] as const,
   people: (params: StaffListParams) => ["staff", "people", params] as const,
   onboarding: ["staff", "onboarding"] as const,
-  pendingActivations: ["staff", "onboarding", "activations", "PENDING"] as const,
+  activations: ["staff", "onboarding", "activations"] as const,
   activationSummary: (batchId?: number) => ["staff", "onboarding", "activation-summary", batchId ?? null] as const,
   activationStatus: (userId: number | null) => ["staff", "onboarding", "activation-status", userId] as const,
 };
@@ -31,10 +31,10 @@ export const useOnboardingBatches = () =>
 export const useOnboardingBatch = (id: number | null) =>
   useQuery({ queryKey: [...staffKeys.onboarding, id], queryFn: () => getOnboardingBatch(id!), enabled: id !== null });
 
-export const usePendingActivations = (params: StaffListParams) =>
+export const useActivations = (params: ActivationListParams) =>
   useQuery({
-    queryKey: [...staffKeys.pendingActivations, params],
-    queryFn: ({ signal }) => listPendingActivations(params, signal),
+    queryKey: [...staffKeys.activations, params],
+    queryFn: ({ signal }) => listActivations(params, signal),
     // Keeps the table on screen while the next page or search loads.
     placeholderData: keepPreviousData,
   });
