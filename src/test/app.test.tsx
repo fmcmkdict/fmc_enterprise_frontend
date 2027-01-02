@@ -220,7 +220,7 @@ describe("routing and access", () => {
     open("/admin/accounts", "admin");
     expect(await screen.findByText("jdoe")).toBeTruthy();
     expect(screen.getByText("john@example.com")).toBeTruthy();
-    expect(screen.getByText("Pending")).toBeTruthy();
+    expect(screen.getByRole("row", { name: /jdoe/ }).textContent).toContain("Pending");
 
     // The row action reads the account's state from its own endpoint.
     await userEvent.click(screen.getByRole("button", { name: "View" }));
@@ -255,10 +255,19 @@ describe("routing and access", () => {
     expect(calls.at(-1)).toMatchObject({ status: "PENDING", skip: 10, limit: 10 });
 
     // A new search starts again from the first page.
-    await userEvent.type(screen.getByLabelText("Search pending accounts"), "staff");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search accounts" }), "staff");
     await screen.findByText("match");
     expect(calls.at(-1)).toMatchObject({ search: "staff", status: "PENDING", skip: 0, limit: 10 });
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+
+    // The status filter keeps the search term.
+    Element.prototype.scrollIntoView = () => {};
+    screen.getByRole("combobox", { name: "Filter by status" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(await screen.findByRole("option", { name: "Expired" }));
+    await waitFor(() =>
+      expect(calls.at(-1)).toMatchObject({ search: "staff", status: "EXPIRED", skip: 0 }),
+    );
   });
 
   it("changes the password in a dialog without leaving the Staff Dashboard", async () => {

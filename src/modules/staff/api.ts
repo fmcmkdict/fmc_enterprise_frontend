@@ -15,9 +15,11 @@ export interface OnboardingBatchDetail extends OnboardingBatch {
 }
 
 /** The eight states in the API's `ActivationStatus` enum. */
-export type ActivationStatus =
-  | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_EXPIRED" | "SETUP_COMPLETE" | "PENDING"
-  | "ACTIVATED" | "EXPIRED" | "NOT_REQUIRED" | "UNKNOWN";
+export const ACTIVATION_STATUSES = [
+  "PENDING", "EXPIRED", "ACTIVATED", "PASSWORD_CHANGE_REQUIRED",
+  "PASSWORD_EXPIRED", "SETUP_COMPLETE", "NOT_REQUIRED", "UNKNOWN",
+] as const;
+export type ActivationStatus = (typeof ACTIVATION_STATUSES)[number];
 
 /** `ActivationRead` in the API: one account's onboarding state. */
 export interface ActivationRead {
@@ -73,11 +75,15 @@ export const downloadTemplate = () => downloadFile(`${V1}/onboarding/template`, 
 export const bulkUpload = (form: FormData) => api.post(`${V1}/onboarding/bulk-upload`, form, { timeout: 5 * 60_000 });
 export const listOnboardingBatches = () => get<OnboardingBatch[]>(`${V1}/onboarding/batches`);
 export const getOnboardingBatch = (id: number) => get<OnboardingBatchDetail>(`${V1}/onboarding/batches/${id}`);
-/** Accounts still awaiting activation. `search` matches name, username, email,
+export interface ActivationListParams extends StaffListParams {
+  /** Omit to list accounts in every state. */
+  status?: ActivationStatus;
+}
+/** Accounts by activation state. `search` matches name, username, email,
  * IPPIS or file number; `total` counts every match, not just this page. */
-export const listPendingActivations = async ({ search, skip, limit }: StaffListParams, signal?: AbortSignal) =>
+export const listActivations = async ({ search, status, skip, limit }: ActivationListParams, signal?: AbortSignal) =>
   (await api.get<ActivationPage>(`${V1}/onboarding/activations`, {
-    params: { search: search || undefined, status: "PENDING", skip, limit },
+    params: { search: search || undefined, status, skip, limit },
     signal,
   })).data;
 /** One account's activation state, for the row-level "View" action. */

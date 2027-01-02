@@ -211,7 +211,7 @@ export function createMockApiAdapter(
       const items = structuredClone(matches.slice(skip, skip + limit));
       return respond(config, [200, { total: matches.length, items }]);
     }
-    if (method === "get" && path === "onboarding/activations" && params.status === "PENDING") {
+    if (method === "get" && path === "onboarding/activations") {
       return respond(config, [200, { total: 0, items: [] }]);
     }
     if (method === "get" && /^onboarding\/users\/\d+\/activation-status$/.test(path)) {

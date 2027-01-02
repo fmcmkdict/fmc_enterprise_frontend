@@ -103,7 +103,10 @@ export function StaffDetailsDrawer({
         ["Department", user.department_name],
         ["Unit", user.unit_name],
         ["Educational qualification", user.educational_qualification],
-        ["Date of first appointment", formatDate(user.date_of_first_appointment)],
+        [
+          "Date of first appointment",
+          formatDate(user.date_of_first_appointment),
+        ],
         ["Date of confirmation", formatDate(user.date_of_confirmation)],
       ],
     },
@@ -171,7 +174,13 @@ export function StaffDetailsDrawer({
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto scroll-smooth p-3">
           {sections.map(({ title, icon, tint, rows }, i) => (
-            <Section key={title} title={title} icon={icon} tint={tint} order={i}>
+            <Section
+              key={title}
+              title={title}
+              icon={icon}
+              tint={tint}
+              order={i}
+            >
               <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
                 {rows.map(([label, value]) => (
                   <div
@@ -179,7 +188,7 @@ export function StaffDetailsDrawer({
                     // Long addresses get the full row.
                     className={`min-w-0 ${label === "Email" ? "col-span-2" : ""}`}
                   >
-                    <dt className="text-muted-foreground text-[10px]">
+                    <dt className="text-[11px] text-zinc-800 dark:text-zinc-300">
                       {label}
                     </dt>
                     <dd className="font-medium wrap-anywhere">
@@ -226,7 +235,9 @@ export function StaffDetailsDrawer({
                 Superuser: full access
               </p>
             )}
-            {user.permission_names.length === 0 && !user.is_superuser && <p>—</p>}
+            {user.permission_names.length === 0 && !user.is_superuser && (
+              <p>—</p>
+            )}
             <ul className="space-y-1">
               {user.permission_names.map((permission) => (
                 <li
