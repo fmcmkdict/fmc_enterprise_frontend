@@ -215,7 +215,7 @@ export function StaffDetailsDrawer({
                   className="bg-muted/60 hover:bg-muted rounded-xl p-2.5 transition-colors"
                 >
                   <p className="font-medium">{workspace.name}</p>
-                  <p className="text-muted-foreground mt-0.5 text-[10px] leading-snug">
+                  <p className="mt-0.5 text-[10px] leading-snug text-zinc-800 dark:text-zinc-300">
                     {workspace.description}
                   </p>
                 </li>
@@ -247,7 +247,7 @@ export function StaffDetailsDrawer({
                   <p className="font-mono text-[11px] font-medium">
                     {permission}
                   </p>
-                  <p className="text-muted-foreground text-[10px]">
+                  <p className="text-[10px] text-zinc-800 dark:text-zinc-300">
                     {descriptions.get(permission)}
                   </p>
                 </li>
